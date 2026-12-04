@@ -62,10 +62,8 @@
     td.numeric, th.numeric { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     tr.highlight td { font-weight: 720; }
     .method { margin: 1rem 0 0; color: var(--muted); font-size: .84rem; }
-    #status { margin: 1rem 0 .45rem; color: var(--muted); }
+    #status { margin: 1rem 0; color: var(--muted); }
     #status.error { color: #9e321e; }
-    #loading-progress { display: block; width: min(100%, 28rem); height: .65rem; accent-color: var(--accent); }
-    #loading-progress[hidden] { display: none; }
     @media (max-width: 560px) {
       main { padding-top: 2.25rem; }
       .bar-row, .bar-row.paired { grid-template-columns: minmax(6.7rem, 1fr) minmax(3rem, 1fr) minmax(5.9rem, auto); gap: .45rem; }
@@ -80,8 +78,7 @@
     <p class="eyebrow">College-town home sales · 2026</p>
     <h1>What homes sell for near campus</h1>
     <p class="intro">Four views of college-town home sales, with every result calculated directly from the source data.</p>
-    <p id="status" role="status">Loading the sales data…</p>
-    <progress id="loading-progress" aria-label="Reading sales data"></progress>
+    <p id="status" role="status">Loading and calculating from the sales data…</p>
     <div class="report" id="report" hidden>
       <div class="question-nav" role="tablist" aria-label="Choose a report question">
         <button class="question-tab" id="q1-tab" type="button" role="tab" aria-selected="true" aria-controls="q1-panel" tabindex="0">Question 1</button>
@@ -161,66 +158,24 @@
     const moneyExact = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const formatExact = value => moneyExact.format(value);
 
-    // Stream the CSV and retain only fields used by the report.
-    async function readSalesCSV(response, onRow, onProgress) {
-      const required = ['city', 'state', 'sale_price', 'sale_date', 'university'];
-      let headers = null, headerFields = [], selectedColumns = new Map();
-      let rowValues = null, column = 0, field = '', quoted = false, captureField = true;
-      function finishField() {
-        const value = field.replace(/\r$/, '');
-        if (!headers) headerFields.push(value);
-        else if (selectedColumns.has(column)) rowValues[selectedColumns.get(column)] = value;
-        column++;
-        field = '';
-        captureField = !headers || selectedColumns.has(column);
+    // Parse quoted CSV fields (including commas and escaped quotes) without coercing text columns.
+    function parseCSV(text) {
+      const records = [];
+      let record = [], field = '', quoted = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (quoted) {
+          if (ch === '"' && text[i + 1] === '"') { field += '"'; i++; }
+          else if (ch === '"') quoted = false;
+          else field += ch;
+        } else if (ch === '"') quoted = true;
+        else if (ch === ',') { record.push(field); field = ''; }
+        else if (ch === '\n') { record.push(field.replace(/\r$/, '')); records.push(record); record = []; field = ''; }
+        else field += ch;
       }
-      function finishRecord() {
-        if (!headers) {
-          headers = headerFields;
-          for (const name of required) {
-            const index = headers.indexOf(name);
-            if (index < 0) throw new Error(`The CSV is missing the ${name} column.`);
-            selectedColumns.set(index, name);
-          }
-          rowValues = Object.create(null);
-        } else {
-          onRow(rowValues);
-          rowValues = Object.create(null);
-        }
-        column = 0;
-        captureField = !headers || selectedColumns.has(0);
-      }
-      function parseChunk(text) {
-        for (let i = 0; i < text.length; i++) {
-          const ch = text[i];
-          if (quoted) {
-            if (ch === '"' && text[i + 1] === '"') { if (captureField) field += '"'; i++; }
-            else if (ch === '"') quoted = false;
-            else if (captureField) field += ch;
-          } else if (ch === '"') quoted = true;
-          else if (ch === ',') finishField();
-          else if (ch === '\n') { finishField(); finishRecord(); }
-          else if (captureField) field += ch;
-        }
-      }
-      const decoder = new TextDecoder();
-      if (response.body?.getReader) {
-        const reader = response.body.getReader();
-        let bytesRead = 0;
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          bytesRead += value.byteLength;
-          parseChunk(decoder.decode(value, { stream: true }));
-          onProgress(bytesRead);
-        }
-        parseChunk(decoder.decode());
-      } else {
-        const text = await response.text();
-        parseChunk(text);
-        onProgress(new TextEncoder().encode(text).byteLength);
-      }
-      if (column > 0 || field.length > 0) { finishField(); finishRecord(); }
+      if (field.length || record.length) { record.push(field.replace(/\r$/, '')); records.push(record); }
+      const headers = records.shift();
+      return records.filter(row => row.length === headers.length).map(row => Object.fromEntries(headers.map((header, index) => [header, row[index]])));
     }
     function median(values) {
       const sorted = [...values].sort((a, b) => a - b);
@@ -309,39 +264,19 @@
     }
     const percentExact = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     async function render() {
-      const status = document.querySelector('#status');
-      const progress = document.querySelector('#loading-progress');
       const response = await fetch('data/college_town_home_sales.csv');
       if (!response.ok) throw new Error(`Could not load the CSV (${response.status}).`);
-      status.textContent = 'Reading sales data…';
+      const records = parseCSV(await response.text());
       const cities = new Map();
-      const campusYears = new Map();
-      let totalRows = 0, nextProgressMB = 1;
-      await readSalesCSV(response, row => {
+      for (const row of records) {
         const price = Number(row.sale_price);
-        if (!Number.isFinite(price)) return;
-        totalRows++;
+        if (!Number.isFinite(price)) continue;
         const key = `${row.city}, ${row.state}`;
         if (!cities.has(key)) cities.set(key, { label: key, all: [], valid: [] });
         const city = cities.get(key);
         city.all.push(price);
-        const isValidPrice = price >= 10000 && price <= 5000000;
-        if (isValidPrice) city.valid.push(price);
-        const year = row.sale_date.slice(0, 4);
-        if (isValidPrice && (year === '2024' || year === '2025')) {
-          if (!campusYears.has(row.university)) campusYears.set(row.university, { university: row.university, 2024: [], 2025: [] });
-          campusYears.get(row.university)[year].push(price);
-        }
-      }, bytesRead => {
-        const loadedMB = bytesRead / 1000000;
-        if (loadedMB >= nextProgressMB) {
-          status.textContent = `Reading sales data · ${loadedMB.toFixed(1)} MB processed…`;
-          nextProgressMB = Math.floor(loadedMB) + 1;
-        }
-      });
-      status.textContent = `Calculating results from ${totalRows.toLocaleString('en-US')} sales…`;
-      progress.hidden = true;
-      await new Promise(requestAnimationFrame);
+        if (price >= 10000 && price <= 5000000) city.valid.push(price);
+      }
       const q1 = [...cities.values()].map(city => ({ ...city, medianValid: median(city.valid) })).sort((a, b) => a.medianValid - b.medianValid);
       const q2 = [...cities.values()].map(city => {
         const mean = city.all.reduce((sum, price) => sum + price, 0) / city.all.length;
@@ -394,7 +329,7 @@
       document.querySelector('#q3-answer').textContent = movers.length
         ? `${movementText}. The other ${q3All.length - movers.length} cities keep their ranks.`
         : 'No cities change rank under the valid-price rule.';
-      document.querySelector('#q3-note').textContent = `${q3All.length} cities · ${totalRows.toLocaleString('en-US')} source rows · rank labels show each mean to the nearest cent`;
+      document.querySelector('#q3-note').textContent = `${q3All.length} cities · ${records.length.toLocaleString('en-US')} source rows · rank labels show each mean to the nearest cent`;
       renderRankSlope(q3All);
       const q3Body = document.querySelector('#q3-results');
       q3All.forEach(city => {
@@ -406,6 +341,14 @@
       });
 
       // Q4 groups valid prices by nearest campus and the sale's closing year.
+      const campusYears = new Map();
+      for (const row of records) {
+        const price = Number(row.sale_price);
+        const year = row.sale_date.slice(0, 4);
+        if (price < 10000 || price > 5000000 || (year !== '2024' && year !== '2025')) continue;
+        if (!campusYears.has(row.university)) campusYears.set(row.university, { university: row.university, 2024: [], 2025: [] });
+        campusYears.get(row.university)[year].push(price);
+      }
       const q4 = [...campusYears.values()].map(area => {
         const median2024 = median(area['2024']);
         const median2025 = median(area['2025']);
@@ -448,7 +391,7 @@
       document.querySelector('#report').hidden = false;
       document.querySelector('#status').remove();
     }
-    render().catch(error => { const status = document.querySelector('#status'); status.className = 'error'; status.textContent = `The report could not be calculated: ${error.message} Check that the CSV is available under data/.`; document.querySelector('#loading-progress').hidden = true; });
+    render().catch(error => { const status = document.querySelector('#status'); status.className = 'error'; status.textContent = `The report could not be calculated: ${error.message} Check that the CSV is available under data/.`; });
   </script>
 </body>
 </html>
