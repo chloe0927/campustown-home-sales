@@ -14,8 +14,12 @@
     .eyebrow { margin: 0 0 .75rem; color: var(--accent); font-size: .78rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
     h1 { max-width: 14ch; margin: 0; font: 600 clamp(2.6rem, 7vw, 5rem)/.98 Georgia, serif; letter-spacing: -.045em; }
     .intro { max-width: 46rem; margin: 1.25rem 0 2.5rem; color: var(--muted); font-size: 1.08rem; }
-    .report { display: grid; gap: 1.5rem; }
     .report[hidden] { display: none; }
+    .question-nav { display: flex; gap: .6rem; margin: 0 0 1.25rem; padding: .35rem; width: fit-content; border: 1px solid var(--line); border-radius: .8rem; background: var(--panel); }
+    .question-tab { padding: .65rem 1rem; border: 0; border-radius: .55rem; background: transparent; color: var(--muted); font: inherit; font-weight: 680; cursor: pointer; }
+    .question-tab[aria-selected="true"] { background: var(--accent); color: white; }
+    .question-tab:focus-visible { outline: 3px solid #d59250; outline-offset: 2px; }
+    .report-panel[hidden] { display: none; }
     .panel { padding: clamp(1rem, 4vw, 2.25rem); border: 1px solid var(--line); border-radius: 1.25rem; background: var(--panel); box-shadow: 0 12px 35px #243b3010; }
     .question { margin: 0 0 .4rem; color: var(--accent); font-size: .76rem; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
     h2 { margin: 0; font: 600 1.75rem Georgia, serif; }
@@ -61,7 +65,11 @@
     <p class="intro">Two views of sale prices across 18 college towns: where the typical valid sale is highest, and where the average is pulled furthest above the middle.</p>
     <p id="status" role="status">Loading and calculating from the sales data…</p>
     <div class="report" id="report" hidden>
-      <section class="panel" aria-labelledby="q1-title">
+      <div class="question-nav" role="tablist" aria-label="Choose a report question">
+        <button class="question-tab" id="q1-tab" type="button" role="tab" aria-selected="true" aria-controls="q1-panel" tabindex="0">Question 1</button>
+        <button class="question-tab" id="q2-tab" type="button" role="tab" aria-selected="false" aria-controls="q2-panel" tabindex="-1">Question 2</button>
+      </div>
+      <section class="panel report-panel" id="q1-panel" role="tabpanel" aria-labelledby="q1-tab" tabindex="0">
         <p class="question">Question 1</p>
         <h2 id="q1-title">Which city has the highest median sale price?</h2>
         <p class="answer" id="q1-answer"></p>
@@ -76,7 +84,7 @@
         </div>
         <p class="method">Q1 includes sale prices from $10,000 through $5,000,000, inclusive. Cities are grouped by city and state. Medians are calculated from the CSV and displayed to the nearest dollar.</p>
       </section>
-      <section class="panel" aria-labelledby="q2-title">
+      <section class="panel report-panel" id="q2-panel" role="tabpanel" aria-labelledby="q2-tab" tabindex="0" hidden>
         <p class="question">Question 2</p>
         <h2 id="q2-title">Where is the mean furthest above the median?</h2>
         <p class="answer" id="q2-answer"></p>
@@ -187,6 +195,27 @@
       q2.forEach(city => {
         const tr = document.createElement('tr'); if (city === gapLeader) tr.className = 'highlight';
         addCells(tr, [city.label, city.all.length.toLocaleString('en-US'), formatPrice(city.mean), formatPrice(city.median), `${percent.format(city.premium)}%`], [1, 2, 3, 4]); q2Body.append(tr);
+      });
+      const tabs = [...document.querySelectorAll('[role="tab"]')];
+      function selectQuestion(tab, moveFocus = false) {
+        tabs.forEach(item => {
+          const selected = item === tab;
+          item.setAttribute('aria-selected', String(selected));
+          item.tabIndex = selected ? 0 : -1;
+          document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
+        });
+        if (moveFocus) tab.focus();
+      }
+      tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => selectQuestion(tab));
+        tab.addEventListener('keydown', event => {
+          let nextIndex;
+          if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+          else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+          else if (event.key === 'Home') nextIndex = 0;
+          else if (event.key === 'End') nextIndex = tabs.length - 1;
+          if (nextIndex !== undefined) { event.preventDefault(); selectQuestion(tabs[nextIndex], true); }
+        });
       });
       document.querySelector('#report').hidden = false;
       document.querySelector('#status').remove();
