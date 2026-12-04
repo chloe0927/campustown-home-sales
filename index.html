@@ -40,21 +40,6 @@
     .swatch { width: .72rem; height: .72rem; border-radius: 2px; background: var(--accent); }
     .swatch.mean { background: var(--orange); }
     .table-wrap { margin-top: 1.8rem; overflow-x: auto; }
-    .chart-scroll { margin: .5rem 0 1rem; overflow-x: auto; }
-    .chart-scroll svg { display: block; width: 100%; min-width: 960px; height: auto; }
-    .chart-scroll text { fill: var(--ink); font-family: system-ui, sans-serif; }
-    .chart-scroll .chart-label { font-size: 13px; }
-    .chart-scroll .chart-heading { fill: var(--muted); font-size: 13px; font-weight: 700; }
-    .chart-scroll .chart-small { fill: var(--muted); font-size: 11px; }
-    .chart-scroll .gridline { stroke: var(--line); stroke-width: 1; }
-    .chart-scroll .rank-line { stroke: #9eaaa6; stroke-width: 1.4; }
-    .chart-scroll .rank-line.changed { stroke: var(--orange); stroke-width: 2.5; }
-    .chart-scroll .rank-dot { fill: var(--accent); }
-    .chart-scroll .rank-dot.changed { fill: var(--orange); }
-    .chart-scroll .change-line { stroke: var(--accent); stroke-width: 3; }
-    .chart-scroll .change-line.negative { stroke: var(--orange); }
-    .chart-scroll .change-dot { fill: var(--accent); }
-    .chart-scroll .change-dot.negative { fill: var(--orange); }
     table { width: 100%; border-collapse: collapse; text-align: left; }
     caption { padding: 0 0 .65rem; text-align: left; font: 600 1.25rem Georgia, serif; }
     th, td { padding: .65rem .5rem; border-bottom: 1px solid var(--line); }
@@ -77,14 +62,12 @@
   <main>
     <p class="eyebrow">College-town home sales · 2026</p>
     <h1>What homes sell for near campus</h1>
-    <p class="intro">Four views of college-town home sales, with every result calculated directly from the source data.</p>
+    <p class="intro">Two views of sale prices across 18 college towns: where the typical valid sale is highest, and where the average is pulled furthest above the middle.</p>
     <p id="status" role="status">Loading and calculating from the sales data…</p>
     <div class="report" id="report" hidden>
       <div class="question-nav" role="tablist" aria-label="Choose a report question">
         <button class="question-tab" id="q1-tab" type="button" role="tab" aria-selected="true" aria-controls="q1-panel" tabindex="0">Question 1</button>
         <button class="question-tab" id="q2-tab" type="button" role="tab" aria-selected="false" aria-controls="q2-panel" tabindex="-1">Question 2</button>
-        <button class="question-tab" id="q3-tab" type="button" role="tab" aria-selected="false" aria-controls="q3-panel" tabindex="-1">Question 3</button>
-        <button class="question-tab" id="q4-tab" type="button" role="tab" aria-selected="false" aria-controls="q4-panel" tabindex="-1">Question 4</button>
       </div>
       <section class="panel report-panel" id="q1-panel" role="tabpanel" aria-labelledby="q1-tab" tabindex="0">
         <p class="question">Question 1</p>
@@ -117,36 +100,6 @@
         </div>
         <p class="method">Q2 uses every row and every recorded sale price, with no price rule. Mean premium = (mean − median) ÷ median × 100. Prices are displayed to the nearest dollar and the percentage to one decimal place.</p>
       </section>
-      <section class="panel report-panel" id="q3-panel" role="tabpanel" aria-labelledby="q3-tab" tabindex="0" hidden>
-        <p class="question">Question 3</p>
-        <h2 id="q3-title">Which cities change rank when invalid prices are excluded?</h2>
-        <p class="answer" id="q3-answer"></p>
-        <p class="panel-note" id="q3-note"></p>
-        <div class="chart-scroll" id="q3-chart-wrap"></div>
-        <div class="table-wrap">
-          <table>
-            <caption>Every city's rank and mean under both rules</caption>
-            <thead><tr><th scope="col">City</th><th scope="col" class="numeric">All rows · mean</th><th scope="col" class="numeric">All rows · rank</th><th scope="col" class="numeric">Valid prices · mean</th><th scope="col" class="numeric">Valid prices · rank</th><th scope="col">Rank change</th></tr></thead>
-            <tbody id="q3-results"></tbody>
-          </table>
-        </div>
-        <p class="method">Ranks are ordered by the unrounded mean (highest = 1); ties, if any, are broken alphabetically by city and state. Valid prices are $10,000–$5,000,000 inclusive. All counts, means and ranks are calculated independently of any site filters.</p>
-      </section>
-      <section class="panel report-panel" id="q4-panel" role="tabpanel" aria-labelledby="q4-tab" tabindex="0" hidden>
-        <p class="question">Question 4</p>
-        <h2 id="q4-title">How did campus-area median prices change from 2024 to 2025?</h2>
-        <p class="answer" id="q4-answer"></p>
-        <p class="panel-note" id="q4-note"></p>
-        <div class="chart-scroll" id="q4-chart-wrap"></div>
-        <div class="table-wrap">
-          <table>
-            <caption>Median sale price by campus area and year</caption>
-            <thead><tr><th scope="col">Campus area</th><th scope="col" class="numeric">2024 valid sales</th><th scope="col" class="numeric">2024 median</th><th scope="col" class="numeric">2025 valid sales</th><th scope="col" class="numeric">2025 median</th><th scope="col" class="numeric">Change</th></tr></thead>
-            <tbody id="q4-results"></tbody>
-          </table>
-        </div>
-        <p class="method">Campus area is grouped by the CSV's nearest-campus <code>university</code> field. Q4 uses sale_date year and valid sale prices from $10,000 to $5,000,000 inclusive. Percent change = (2025 median − 2024 median) ÷ 2024 median × 100. Results use all matching source rows and do not respond to site filters.</p>
-      </section>
     </div>
     <noscript>This report needs JavaScript to calculate results from the CSV.</noscript>
     <footer class="method">Source: College-town home sales dataset, version 1.0 (2026), collected March 2026. Source values are as reported by the collection source, not verified against county records.</footer>
@@ -155,8 +108,6 @@
     const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
     const percent = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
     const formatPrice = value => money.format(Math.round(value));
-    const moneyExact = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const formatExact = value => moneyExact.format(value);
 
     // Parse quoted CSV fields (including commas and escaped quotes) without coercing text columns.
     function parseCSV(text) {
@@ -201,68 +152,6 @@
     function addCells(tr, values, numericIndexes = []) {
       values.forEach((value, index) => { const td = document.createElement('td'); td.textContent = value; if (numericIndexes.includes(index)) td.className = 'numeric'; tr.append(td); });
     }
-    const svgNS = 'http://www.w3.org/2000/svg';
-    function svgElement(name, attrs = {}, text = '') {
-      const element = document.createElementNS(svgNS, name);
-      for (const [key, value] of Object.entries(attrs)) if (value !== undefined && value !== null) element.setAttribute(key, value);
-      if (text) element.textContent = text;
-      return element;
-    }
-    function renderRankSlope(rows) {
-      const width = 1480, top = 58, rowGap = 31, height = top + rows.length * rowGap + 12;
-      const leftX = 500, rightX = 960;
-      const svg = svgElement('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-labelledby': 'q3-svg-title q3-svg-desc' });
-      svg.append(svgElement('title', { id: 'q3-svg-title' }, 'City mean-price ranks with all rows and valid prices'));
-      svg.append(svgElement('desc', { id: 'q3-svg-desc' }, 'A slopegraph connects each city's rank using all sale prices to its rank using only prices from ten thousand to five million dollars. Labels show both rank and mean sale price. Orange lines indicate rank changes.'));
-      svg.append(svgElement('text', { x: 8, y: 24, class: 'chart-heading' }, 'ALL ROWS · RANK AND MEAN'));
-      svg.append(svgElement('text', { x: 1005, y: 24, class: 'chart-heading' }, 'VALID PRICES · RANK AND MEAN'));
-      for (let i = 0; i < rows.length; i++) {
-        const item = rows[i];
-        const y1 = top + (item.allRank - 1) * rowGap;
-        const y2 = top + (item.validRank - 1) * rowGap;
-        const changed = item.allRank !== item.validRank;
-        svg.append(svgElement('line', { x1: leftX, y1, x2: rightX, y2, class: `rank-line${changed ? ' changed' : ''}` }));
-      }
-      for (const item of rows) {
-        const y1 = top + (item.allRank - 1) * rowGap;
-        const y2 = top + (item.validRank - 1) * rowGap;
-        const changed = item.allRank !== item.validRank;
-        const type = `chart-label${changed ? ' changed' : ''}`;
-        svg.append(svgElement('circle', { cx: leftX, cy: y1, r: changed ? 4.2 : 3, class: `rank-dot${changed ? ' changed' : ''}` }));
-        svg.append(svgElement('circle', { cx: rightX, cy: y2, r: changed ? 4.2 : 3, class: `rank-dot${changed ? ' changed' : ''}` }));
-        svg.append(svgElement('text', { x: 8, y: y1 + 4, class: type }, `${item.allRank} · ${item.label} · ${formatExact(item.allMean)}`));
-        svg.append(svgElement('text', { x: 1005, y: y2 + 4, class: type }, `${item.validRank} · ${item.label} · ${formatExact(item.validMean)}`));
-      }
-      const wrapper = document.querySelector('#q3-chart-wrap');
-      wrapper.replaceChildren(svg);
-    }
-    function renderCampusDotPlot(rows) {
-      const width = 1260, plotStart = 470, plotEnd = 1040, min = -6, max = 9;
-      const zeroX = plotStart + (0 - min) / (max - min) * (plotEnd - plotStart);
-      const top = 62, rowGap = 42, height = top + rows.length * rowGap + 40;
-      const svg = svgElement('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-labelledby': 'q4-svg-title q4-svg-desc' });
-      svg.append(svgElement('title', { id: 'q4-svg-title' }, 'Percent change in median sale prices by campus area from 2024 to 2025'));
-      svg.append(svgElement('desc', { id: 'q4-svg-desc' }, 'A diverging dot plot. Positive changes are green to the right of zero; decreases are orange to the left. Each campus area has a labeled percentage.'));
-      svg.append(svgElement('text', { x: 8, y: 25, class: 'chart-heading' }, 'CAMPUS AREA'));
-      svg.append(svgElement('text', { x: plotStart, y: 25, class: 'chart-heading' }, 'PERCENT CHANGE IN MEDIAN SALE PRICE'));
-      for (const tick of [-5, 0, 5]) {
-        const x = plotStart + (tick - min) / (max - min) * (plotEnd - plotStart);
-        svg.append(svgElement('line', { x1: x, y1: top - 18, x2: x, y2: top + rows.length * rowGap - 9, class: 'gridline', stroke: tick === 0 ? '#87938e' : undefined, 'stroke-width': tick === 0 ? 2 : 1 }));
-        svg.append(svgElement('text', { x, y: height - 7, 'text-anchor': 'middle', class: 'chart-small' }, `${tick}%`));
-      }
-      rows.forEach((item, index) => {
-        const y = top + index * rowGap;
-        const x = plotStart + (item.change - min) / (max - min) * (plotEnd - plotStart);
-        const negative = item.change < 0;
-        const signClass = negative ? ' negative' : '';
-        svg.append(svgElement('text', { x: 8, y: y + 4, class: 'chart-label' }, item.university));
-        svg.append(svgElement('line', { x1: zeroX, y1: y, x2: x, y2: y, class: `change-line${signClass}` }));
-        svg.append(svgElement('circle', { cx: x, cy: y, r: 5, class: `change-dot${signClass}` }));
-        svg.append(svgElement('text', { x: x + (negative ? -11 : 11), y: y + 4, 'text-anchor': negative ? 'end' : 'start', class: 'chart-label' }, `${item.change > 0 ? '+' : ''}${percentExact.format(item.change)}%`));
-      });
-      document.querySelector('#q4-chart-wrap').replaceChildren(svg);
-    }
-    const percentExact = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     async function render() {
       const response = await fetch('data/college_town_home_sales.csv');
       if (!response.ok) throw new Error(`Could not load the CSV (${response.status}).`);
@@ -307,66 +196,6 @@
         const tr = document.createElement('tr'); if (city === gapLeader) tr.className = 'highlight';
         addCells(tr, [city.label, city.all.length.toLocaleString('en-US'), formatPrice(city.mean), formatPrice(city.median), `${percent.format(city.premium)}%`], [1, 2, 3, 4]); q2Body.append(tr);
       });
-      // Q3 ranks both full-data and valid-price city means from the unfiltered CSV rows.
-      const q3All = [...cities.values()].map(city => ({
-        label: city.label,
-        allMean: city.all.reduce((sum, price) => sum + price, 0) / city.all.length,
-        validMean: city.valid.reduce((sum, price) => sum + price, 0) / city.valid.length,
-        allCount: city.all.length,
-        validCount: city.valid.length
-      }));
-      const byMean = (a, b, key) => b[key] - a[key] || a.label.localeCompare(b.label);
-      const allMeanOrder = [...q3All].sort((a, b) => byMean(a, b, 'allMean'));
-      const validMeanOrder = [...q3All].sort((a, b) => byMean(a, b, 'validMean'));
-      allMeanOrder.forEach((city, index) => { city.allRank = index + 1; });
-      validMeanOrder.forEach((city, index) => { city.validRank = index + 1; });
-      q3All.sort((a, b) => a.allRank - b.allRank);
-      const movers = q3All.filter(city => city.allRank !== city.validRank);
-      const movementText = movers.map(city => {
-        const direction = city.validRank < city.allRank ? 'up' : 'down';
-        return `${city.label} moves from rank ${city.allRank} (${formatExact(city.allMean)}) to rank ${city.validRank} (${formatExact(city.validMean)}), ${direction} ${Math.abs(city.validRank - city.allRank)} ${Math.abs(city.validRank - city.allRank) === 1 ? 'position' : 'positions'}`;
-      }).join('; ');
-      document.querySelector('#q3-answer').textContent = movers.length
-        ? `${movementText}. The other ${q3All.length - movers.length} cities keep their ranks.`
-        : 'No cities change rank under the valid-price rule.';
-      document.querySelector('#q3-note').textContent = `${q3All.length} cities · ${records.length.toLocaleString('en-US')} source rows · rank labels show each mean to the nearest cent`;
-      renderRankSlope(q3All);
-      const q3Body = document.querySelector('#q3-results');
-      q3All.forEach(city => {
-        const tr = document.createElement('tr'); if (city.allRank !== city.validRank) tr.className = 'highlight';
-        const change = city.validRank - city.allRank;
-        const changeLabel = change === 0 ? 'No change' : `${change < 0 ? 'Up' : 'Down'} ${Math.abs(change)}`;
-        addCells(tr, [city.label, formatExact(city.allMean), String(city.allRank), formatExact(city.validMean), String(city.validRank), changeLabel], [1, 2, 3, 4]);
-        q3Body.append(tr);
-      });
-
-      // Q4 groups valid prices by nearest campus and the sale's closing year.
-      const campusYears = new Map();
-      for (const row of records) {
-        const price = Number(row.sale_price);
-        const year = row.sale_date.slice(0, 4);
-        if (price < 10000 || price > 5000000 || (year !== '2024' && year !== '2025')) continue;
-        if (!campusYears.has(row.university)) campusYears.set(row.university, { university: row.university, 2024: [], 2025: [] });
-        campusYears.get(row.university)[year].push(price);
-      }
-      const q4 = [...campusYears.values()].map(area => {
-        const median2024 = median(area['2024']);
-        const median2025 = median(area['2025']);
-        return { ...area, median2024, median2025, change: (median2025 - median2024) / median2024 * 100 };
-      }).sort((a, b) => b.change - a.change || a.university.localeCompare(b.university));
-      const largestIncrease = q4[0];
-      const decreases = q4.filter(area => area.change < 0);
-      const decreaseText = decreases.map(area => `${area.university}: ${formatExact(area.median2024)} to ${formatExact(area.median2025)} (${percentExact.format(area.change)}%)`).join('; ');
-      document.querySelector('#q4-answer').textContent = `The largest increase was ${largestIncrease.university}: ${formatExact(largestIncrease.median2024)} (n = ${largestIncrease['2024'].length.toLocaleString('en-US')}) in 2024 to ${formatExact(largestIncrease.median2025)} (n = ${largestIncrease['2025'].length.toLocaleString('en-US')}) in 2025, up ${percentExact.format(largestIncrease.change)}%. Areas with decreases: ${decreaseText}.`;
-      document.querySelector('#q4-note').textContent = `${q4.length} campus areas · ${q4.reduce((sum, area) => sum + area['2024'].length, 0).toLocaleString('en-US')} valid 2024 sales · ${q4.reduce((sum, area) => sum + area['2025'].length, 0).toLocaleString('en-US')} valid 2025 sales`;
-      renderCampusDotPlot(q4);
-      const q4Body = document.querySelector('#q4-results');
-      q4.forEach(area => {
-        const tr = document.createElement('tr'); if (area === largestIncrease) tr.className = 'highlight';
-        addCells(tr, [area.university, area['2024'].length.toLocaleString('en-US'), formatExact(area.median2024), area['2025'].length.toLocaleString('en-US'), formatExact(area.median2025), `${area.change > 0 ? '+' : ''}${percentExact.format(area.change)}%`], [1, 2, 3, 4, 5]);
-        q4Body.append(tr);
-      });
-
       const tabs = [...document.querySelectorAll('[role="tab"]')];
       function selectQuestion(tab, moveFocus = false) {
         tabs.forEach(item => {
