@@ -15,7 +15,7 @@
     h1 { max-width: 14ch; margin: 0; font: 600 clamp(2.6rem, 7vw, 5rem)/.98 Georgia, serif; letter-spacing: -.045em; }
     .intro { max-width: 46rem; margin: 1.25rem 0 2.5rem; color: var(--muted); font-size: 1.08rem; }
     .report[hidden] { display: none; }
-    .question-nav { display: flex; gap: .6rem; margin: 0 0 1.25rem; padding: .35rem; width: fit-content; border: 1px solid var(--line); border-radius: .8rem; background: var(--panel); }
+    .question-nav { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0 0 1.25rem; padding: .35rem; max-width: 100%; width: fit-content; border: 1px solid var(--line); border-radius: .8rem; background: var(--panel); }
     .question-tab { padding: .65rem 1rem; border: 0; border-radius: .55rem; background: transparent; color: var(--muted); font: inherit; font-weight: 680; cursor: pointer; }
     .question-tab[aria-selected="true"] { background: var(--accent); color: white; }
     .question-tab:focus-visible { outline: 3px solid #d59250; outline-offset: 2px; }
@@ -77,7 +77,7 @@
   <main>
     <p class="eyebrow">College-town home sales · 2026</p>
     <h1>What homes sell for near campus</h1>
-    <p class="intro">Four views of college-town home sales, with every result calculated directly from the source data.</p>
+    <p class="intro">Six views of college-town home sales, with every result calculated directly from the source data.</p>
     <p id="status" role="status">Loading sales data from the CSV…</p>
     <div class="report" id="report" hidden>
       <div class="question-nav" role="tablist" aria-label="Choose a report question">
@@ -85,6 +85,8 @@
         <button class="question-tab" id="q2-tab" type="button" role="tab" aria-selected="false" aria-controls="q2-panel" tabindex="-1">Question 2</button>
         <button class="question-tab" id="q3-tab" type="button" role="tab" aria-selected="false" aria-controls="q3-panel" tabindex="-1">Question 3</button>
         <button class="question-tab" id="q4-tab" type="button" role="tab" aria-selected="false" aria-controls="q4-panel" tabindex="-1">Question 4</button>
+        <button class="question-tab" id="q5-tab" type="button" role="tab" aria-selected="false" aria-controls="q5-panel" tabindex="-1">Question 5</button>
+        <button class="question-tab" id="q6-tab" type="button" role="tab" aria-selected="false" aria-controls="q6-panel" tabindex="-1">Question 6</button>
       </div>
       <section class="panel report-panel" id="q1-panel" role="tabpanel" aria-labelledby="q1-tab" tabindex="0">
         <p class="question">Question 1</p>
@@ -147,6 +149,36 @@
         </div>
         <p class="method">Campus area is grouped by the CSV's nearest-campus <code>university</code> field. Q4 uses sale_date year and valid sale prices from $10,000 to $5,000,000 inclusive. Percent change = (2025 median − 2024 median) ÷ 2024 median × 100. Percent labels are rounded to two decimals. Results use all matching source rows and do not respond to site filters.</p>
       </section>
+      <section class="panel report-panel" id="q5-panel" role="tabpanel" aria-labelledby="q5-tab" tabindex="0" hidden>
+        <p class="question">Question 5</p>
+        <h2 id="q5-title">Which campus areas have the slowest and fastest sales?</h2>
+        <p class="answer" id="q5-answer"></p>
+        <p class="panel-note" id="q5-note"></p>
+        <div class="chart" id="q5-chart" role="img" aria-label="Median days on market by campus area, fastest to slowest"></div>
+        <div class="table-wrap">
+          <table>
+            <caption>Median days on market by campus area</caption>
+            <thead><tr><th scope="col">Campus area</th><th scope="col" class="numeric">Eligible sales</th><th scope="col" class="numeric">Median days on market</th></tr></thead>
+            <tbody id="q5-results"></tbody>
+          </table>
+        </div>
+        <p class="method">Q5 uses valid-price sales with both list_date and contract_date present. Days on market = contract_date minus list_date. Blank dates are excluded, not treated as zero. All rows are evaluated from the full CSV regardless of site filters; repeated street addresses are retained.</p>
+      </section>
+      <section class="panel report-panel" id="q6-panel" role="tabpanel" aria-labelledby="q6-tab" tabindex="0" hidden>
+        <p class="question">Question 6</p>
+        <h2 id="q6-title">Which campus areas have the highest and lowest tax burden?</h2>
+        <p class="answer" id="q6-answer"></p>
+        <p class="panel-note" id="q6-note"></p>
+        <div class="chart" id="q6-chart" role="img" aria-label="Annual property tax as a percent of total sale price by campus area, lowest to highest"></div>
+        <div class="table-wrap">
+          <table>
+            <caption>Annual property tax burden by campus area</caption>
+            <thead><tr><th scope="col">Campus area</th><th scope="col" class="numeric">Included sales</th><th scope="col" class="numeric">Total annual tax</th><th scope="col" class="numeric">Total sale price</th><th scope="col" class="numeric">Tax burden</th></tr></thead>
+            <tbody id="q6-results"></tbody>
+          </table>
+        </div>
+        <p class="method">Q6 includes valid-price sales with tax_annual_amount greater than $0 and less than 10% of that sale price. It sums qualifying annual tax and sale prices separately for each university, then divides tax total by sale total. The full CSV is used regardless of site filters, and repeated street addresses are retained.</p>
+      </section>
     </div>
     <noscript>This report needs JavaScript to calculate results from the CSV.</noscript>
     <footer class="method">Source: College-town home sales dataset, version 1.0 (2026), collected March 2026. Source values are as reported by the collection source, not verified against county records.</footer>
@@ -157,6 +189,8 @@
     const formatPrice = value => money.format(Math.round(value));
     const moneyExact = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const formatExact = value => moneyExact.format(value);
+    const oneDecimal = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const moneyOneDecimal = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
     // Parse quoted CSV fields (including commas and escaped quotes) without coercing text columns.
     function parseCSV(text) {
@@ -215,6 +249,14 @@
     }
     function addCells(tr, values, numericIndexes = []) {
       values.forEach((value, index) => { const td = document.createElement('td'); td.textContent = value; if (numericIndexes.includes(index)) td.className = 'numeric'; tr.append(td); });
+    }
+    function makeMeasureRow(container, label, value, max, formatted, ariaLabel) {
+      const line = document.createElement('div'); line.className = 'bar-row';
+      const place = document.createElement('span'); place.className = 'place'; place.textContent = label;
+      const track = document.createElement('span'); track.className = 'track'; track.setAttribute('aria-hidden', 'true');
+      const bar = document.createElement('span'); bar.className = 'bar'; bar.style.width = `${value / max * 100}%`; track.append(bar);
+      const number = document.createElement('span'); number.className = 'price'; number.textContent = formatted;
+      line.append(place, track, number); line.setAttribute('aria-label', ariaLabel); line.title = ariaLabel; container.append(line);
     }
     const svgNS = 'http://www.w3.org/2000/svg';
     function svgElement(name, attrs = {}, text = '') {
@@ -400,6 +442,65 @@
         addCells(tr, [area.university, area['2024'].length.toLocaleString('en-US'), formatExact(area.median2024), area['2025'].length.toLocaleString('en-US'), formatExact(area.median2025), `${area.change > 0 ? '+' : ''}${percentExact.format(area.change)}%`], [1, 2, 3, 4, 5]); tbody.append(tr);
       });
     }
+    function renderQuestion5(records) {
+      const areas = new Map();
+      for (const row of records) {
+        const price = Number(row.sale_price);
+        if (price < 10000 || price > 5000000 || !row.list_date || !row.contract_date) continue;
+        const listTime = Date.parse(`${row.list_date}T00:00:00Z`);
+        const contractTime = Date.parse(`${row.contract_date}T00:00:00Z`);
+        if (!Number.isFinite(listTime) || !Number.isFinite(contractTime)) continue;
+        const days = (contractTime - listTime) / 86400000;
+        if (!areas.has(row.university)) areas.set(row.university, []);
+        areas.get(row.university).push(days);
+      }
+      const q5 = [...areas].map(([university, days]) => ({ university, count: days.length, medianDays: median(days) })).sort((a, b) => a.medianDays - b.medianDays || a.university.localeCompare(b.university));
+      const tieGroups = collectTieGroups(q5, (a, b) => a.medianDays === b.medianDays);
+      const fastest = q5[0], slowest = q5.at(-1);
+      const fastestGroup = q5.filter(area => area.medianDays === fastest.medianDays);
+      const slowestGroup = q5.filter(area => area.medianDays === slowest.medianDays);
+      const describe = area => `${area.university} (${oneDecimal.format(area.medianDays)} days)`;
+      const tieText = tieGroups.length ? ` Median ties: ${tieGroups.map(group => `${oneDecimal.format(group[0].medianDays)} days — ${group.map(area => area.university).join(', ')}`).join('; ')}.` : ' No campus areas tie on median days on market.';
+      document.querySelector('#q5-answer').textContent = `Slowest: ${slowestGroup.map(describe).join('; ')}. Fastest: ${fastestGroup.map(describe).join('; ')}.${tieText}`;
+      document.querySelector('#q5-note').textContent = `${q5.length} campus areas · ${q5.reduce((sum, area) => sum + area.count, 0).toLocaleString('en-US')} valid-price sales with both dates`;
+      const chart = document.querySelector('#q5-chart'), tbody = document.querySelector('#q5-results');
+      const max = Math.max(...q5.map(area => area.medianDays));
+      q5.forEach(area => {
+        makeMeasureRow(chart, area.university, area.medianDays, max, `${oneDecimal.format(area.medianDays)} days`, `${area.university}: median ${oneDecimal.format(area.medianDays)} days from ${area.count.toLocaleString('en-US')} eligible sales`);
+        const tr = document.createElement('tr'); if (fastestGroup.includes(area) || slowestGroup.includes(area)) tr.className = 'highlight';
+        addCells(tr, [area.university, area.count.toLocaleString('en-US'), oneDecimal.format(area.medianDays)], [1, 2]); tbody.append(tr);
+      });
+    }
+    function renderQuestion6(records) {
+      const areas = new Map();
+      for (const row of records) {
+        const salePrice = Number(row.sale_price);
+        const taxAmount = Number(row.tax_annual_amount);
+        if (salePrice < 10000 || salePrice > 5000000 || !Number.isFinite(taxAmount) || taxAmount <= 0 || taxAmount * 10 >= salePrice) continue;
+        if (!areas.has(row.university)) areas.set(row.university, { university: row.university, taxCents: 0, saleTotal: 0, count: 0 });
+        const area = areas.get(row.university);
+        area.taxCents += Math.round(taxAmount * 100);
+        area.saleTotal += salePrice;
+        area.count++;
+      }
+      const q6 = [...areas.values()].map(area => ({ ...area, burden: area.taxCents / area.saleTotal })).sort((a, b) => compareRatiosDescending(b.taxCents, b.saleTotal, a.taxCents, a.saleTotal) || a.university.localeCompare(b.university));
+      const sameBurden = (a, b) => BigInt(a.taxCents) * BigInt(b.saleTotal) === BigInt(b.taxCents) * BigInt(a.saleTotal);
+      const tieGroups = collectTieGroups(q6, sameBurden);
+      const lowest = q6[0], highest = q6.at(-1);
+      const lowestGroup = q6.filter(area => sameBurden(area, lowest));
+      const highestGroup = q6.filter(area => sameBurden(area, highest));
+      const describe = area => `${area.university} (${oneDecimal.format(area.burden)}%; tax ${moneyOneDecimal.format(area.taxCents / 100)} of ${moneyOneDecimal.format(area.saleTotal)})`;
+      const tieText = tieGroups.length ? ` Exact ties: ${tieGroups.map(group => `${oneDecimal.format(group[0].burden)}% — ${group.map(area => area.university).join(', ')}`).join('; ')}.` : ' No campus areas tie on tax burden.';
+      document.querySelector('#q6-answer').textContent = `Highest tax burden: ${highestGroup.map(describe).join('; ')}. Lowest: ${lowestGroup.map(describe).join('; ')}.${tieText}`;
+      document.querySelector('#q6-note').textContent = `${q6.length} campus areas · ${q6.reduce((sum, area) => sum + area.count, 0).toLocaleString('en-US')} sales meet the price and tax rules`;
+      const chart = document.querySelector('#q6-chart'), tbody = document.querySelector('#q6-results');
+      const max = Math.max(...q6.map(area => area.burden));
+      q6.forEach(area => {
+        makeMeasureRow(chart, area.university, area.burden, max, `${oneDecimal.format(area.burden)}%`, `${area.university}: tax burden ${oneDecimal.format(area.burden)} percent`);
+        const tr = document.createElement('tr'); if (lowestGroup.includes(area) || highestGroup.includes(area)) tr.className = 'highlight';
+        addCells(tr, [area.university, area.count.toLocaleString('en-US'), moneyOneDecimal.format(area.taxCents / 100), moneyOneDecimal.format(area.saleTotal), `${oneDecimal.format(area.burden)}%`], [1, 2, 3, 4]); tbody.append(tr);
+      });
+    }
     async function render() {
       const response = await fetch('data/college_town_home_sales.csv');
       if (!response.ok) throw new Error(`Could not load the CSV (${response.status}).`);
@@ -409,7 +510,9 @@
         'q1-tab': () => renderQuestion1(cities),
         'q2-tab': () => renderQuestion2(cities),
         'q3-tab': () => renderQuestion3(cities, records.length),
-        'q4-tab': () => renderQuestion4(records)
+        'q4-tab': () => renderQuestion4(records),
+        'q5-tab': () => renderQuestion5(records),
+        'q6-tab': () => renderQuestion6(records)
       };
       const rendered = new Set();
       const tabs = [...document.querySelectorAll('[role="tab"]')];
