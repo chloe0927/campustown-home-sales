@@ -79,7 +79,7 @@
   <main>
     <p class="eyebrow">College-town home sales · 2026</p>
     <h1>What homes sell for near campus</h1>
-    <p class="intro">Ten views of college-town home sales, with every result calculated directly from the source data.</p>
+    <p class="intro">Ten views and additional insights from the college-town home sales data.</p>
     <p id="status" role="status">Loading sales data from the CSV…</p>
     <div class="report" id="report" hidden>
       <div class="question-nav" role="tablist" aria-label="Choose a report question">
@@ -93,6 +93,7 @@
         <button class="question-tab" id="q8-tab" type="button" role="tab" aria-selected="false" aria-controls="q8-panel" tabindex="-1">Question 8</button>
         <button class="question-tab" id="q9-tab" type="button" role="tab" aria-selected="false" aria-controls="q9-panel" tabindex="-1">Question 9</button>
         <button class="question-tab" id="q10-tab" type="button" role="tab" aria-selected="false" aria-controls="q10-panel" tabindex="-1">Question 10</button>
+        <button class="question-tab" id="insights-tab" type="button" role="tab" aria-selected="false" aria-controls="insights-panel" tabindex="-1">Insights</button>
       </div>
       <section class="panel report-panel" id="q1-panel" role="tabpanel" aria-labelledby="q1-tab" tabindex="0">
         <p class="question">Question 1</p>
@@ -261,6 +262,26 @@
           </table>
         </div>
         <p class="method">Q10 uses valid prices from $10,000 to $5,000,000 inclusive, sale_price at or below the maximum budget, and at least the selected number of bedrooms. Both limits are inclusive. Distance is the CSV miles_to_campus value; repeated street addresses remain separate sales.</p>
+      </section>
+      <section class="panel report-panel" id="insights-panel" role="tabpanel" aria-labelledby="insights-tab" tabindex="0" hidden>
+        <h2 id="insights-title">Insights</h2>
+        <article>
+          <p class="question">P1 · Data quality</p>
+          <h3>How price outliers affect city means</h3>
+          <p class="answer" id="p1-answer"></p>
+          <div class="table-wrap">
+            <table>
+              <caption>Athens, GA: effect of the valid-price scope</caption>
+              <thead><tr><th scope="col">Measure</th><th scope="col" class="numeric">All prices</th><th scope="col" class="numeric">$10,000–$5,000,000</th></tr></thead>
+              <tbody id="p1-results"></tbody>
+            </table>
+          </div>
+        </article>
+        <article>
+          <p class="question">P2 · Working with a coding agent</p>
+          <h3>Using an agent instead of a notebook</h3>
+          <p class="answer" id="p2-answer">Using a coding agent was different from working in a pandas or SQL notebook because the output had to become part of the website, not just a result table. I asked for two questions at a time, reviewed the answers and charts, then moved to the next pair. That kept the work manageable and gave me chances to check rules such as inclusive price limits, date handling, and keeping repeated street addresses as separate sales. The agent could edit the HTML and connect calculations, controls, and charts in one pass; in a notebook I could inspect each grouping and intermediate dataframe or query more directly. A concrete benefit was adding later questions using the CSV data already loaded by the page. We also found a problem during review: the page was taking too long and stayed on its loading message. I reported it, and the fix was to parse the CSV once and wait to calculate and render a chart until its question was selected. That kind of whole-page change would take extra steps in a notebook. My preference depends on the task: I would use the agent to build and wire up a report, and a notebook for exploratory checks and comparing calculations.</p>
+        </article>
       </section>
     </div>
     <noscript>This report needs JavaScript to calculate results from the CSV.</noscript>
@@ -773,6 +794,51 @@
       bedsInput.addEventListener('input', update);
       update();
     }
+    function renderInsights(records) {
+      const byCity = new Map();
+      let belowScope = 0, aboveScope = 0, highestPrice = -Infinity;
+      for (const row of records) {
+        const price = Number(row.sale_price);
+        if (!Number.isFinite(price)) continue;
+        highestPrice = Math.max(highestPrice, price);
+        if (price < 10000) belowScope++;
+        if (price > 5000000) aboveScope++;
+        const label = `${row.city}, ${row.state}`;
+        if (!byCity.has(label)) byCity.set(label, { label, all: [], scoped: [] });
+        const city = byCity.get(label);
+        city.all.push(price);
+        if (price >= 10000 && price <= 5000000) city.scoped.push(price);
+      }
+      const cityStats = [...byCity.values()].map(city => ({
+        label: city.label,
+        all: city.all,
+        scoped: city.scoped,
+        allSum: city.all.reduce((sum, price) => sum + price, 0),
+        scopedSum: city.scoped.reduce((sum, price) => sum + price, 0)
+      }));
+      function rankByMean(sumKey, valuesKey) {
+        const sorted = cityStats.slice().sort((a, b) => compareRatiosDescending(a[sumKey], a[valuesKey].length, b[sumKey], b[valuesKey].length) || a.label.localeCompare(b.label));
+        const ranks = new Map(); let rank = 0;
+        sorted.forEach((city, index) => {
+          if (index === 0 || compareRatiosDescending(sorted[index - 1][sumKey], sorted[index - 1][valuesKey].length, city[sumKey], city[valuesKey].length) !== 0) rank = index + 1;
+          ranks.set(city.label, rank);
+        });
+        return ranks;
+      }
+      const allRanks = rankByMean('allSum', 'all'), scopedRanks = rankByMean('scopedSum', 'scoped');
+      const athens = cityStats.find(city => city.label === 'Athens, GA');
+      const excludedAthens = athens.all.length - athens.scoped.length;
+      const p1 = `One data-quality problem described in “Five things that will bite you” is the long tail of sale prices. Of the ${records.length.toLocaleString('en-US')} rows, ${belowScope.toLocaleString('en-US')} are below $10,000 and ${aboveScope.toLocaleString('en-US')} are above $5,000,000; the highest is ${formatPrice(highestPrice)}. The upper tail includes some real luxury homes, so I used $10,000–$5,000,000 as a consistent analysis scope, not as proof that every sale outside it is wrong. Q3 compares means and ranks using both all rows and this scope. For Athens, the mean changes from ${formatExact(athens.allSum / athens.all.length)} across ${athens.all.length.toLocaleString('en-US')} sales to ${formatExact(athens.scopedSum / athens.scoped.length)} across ${athens.scoped.length.toLocaleString('en-US')} scoped sales. Its median remains ${formatPrice(median(athens.all))} in both groups, while its mean rank moves from ${allRanks.get(athens.label)} to ${scopedRanks.get(athens.label)}. Athens has ${athens.all.filter(price => price < 10000).length} sales below $10,000 and ${athens.all.filter(price => price > 5000000).length} above $5,000,000, so ${excludedAthens} of its rows are excluded by the rule. This shows why the price rule changes the question: the scoped mean compares cities after excluding extreme prices, while the all-row mean retains the source as collected. The table shows the before-and-after values; repeated addresses remain separate listing_id records.`;
+      document.querySelector('#p1-answer').textContent = p1;
+      const tbody = document.querySelector('#p1-results'); tbody.replaceChildren();
+      const rows = [
+        ['Sales included', athens.all.length.toLocaleString('en-US'), athens.scoped.length.toLocaleString('en-US')],
+        ['Mean sale price', formatExact(athens.allSum / athens.all.length), formatExact(athens.scopedSum / athens.scoped.length)],
+        ['Median sale price', formatPrice(median(athens.all)), formatPrice(median(athens.scoped))],
+        ['City mean rank', String(allRanks.get(athens.label)), String(scopedRanks.get(athens.label))]
+      ];
+      rows.forEach(values => { const tr = document.createElement('tr'); addCells(tr, values, [1, 2]); tbody.append(tr); });
+    }
     async function render() {
       const response = await fetch('data/college_town_home_sales.csv');
       if (!response.ok) throw new Error(`Could not load the CSV (${response.status}).`);
@@ -788,7 +854,8 @@
         'q7-tab': () => renderQuestion7(cities, records),
         'q8-tab': () => renderQuestion8(cities, records),
         'q9-tab': () => renderQuestion9(cities, records),
-        'q10-tab': () => renderQuestion10(records)
+        'q10-tab': () => renderQuestion10(records),
+        'insights-tab': () => renderInsights(records)
       };
       const rendered = new Set();
       const tabs = [...document.querySelectorAll('[role="tab"]')];
