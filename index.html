@@ -327,6 +327,25 @@
         </div>
         <p class="answer" id="explore-summary" aria-live="polite"></p>
         <p class="panel-note" id="explore-note"></p>
+        <h3>Compare two areas</h3>
+        <p class="panel-note">Comparison uses the shared year, bedroom, price, distance, and feature filters. The two comparison areas are independent of the map selection.</p>
+        <div class="controls">
+          <label for="explore-compare-a">First campus area or city:</label>
+          <select id="explore-compare-a"><option value="">Select an area</option></select>
+          <label for="explore-compare-b">Second campus area or city:</label>
+          <select id="explore-compare-b"><option value="">Select an area</option></select>
+        </div>
+        <p class="panel-note" id="explore-compare-summary" aria-live="polite"></p>
+        <div class="table-wrap">
+          <table>
+            <caption>Side-by-side comparison · valid-price sales only</caption>
+            <thead><tr><th scope="col">Measure</th><th scope="col" id="explore-compare-a-heading">First area</th><th scope="col" id="explore-compare-b-heading">Second area</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Sales</th><td class="numeric" id="explore-compare-a-count">—</td><td class="numeric" id="explore-compare-b-count">—</td></tr>
+              <tr><th scope="row">Median sale price</th><td class="numeric" id="explore-compare-a-median">—</td><td class="numeric" id="explore-compare-b-median">—</td></tr>
+            </tbody>
+          </table>
+        </div>
         <h3>Monthly sales</h3>
         <div class="chart" id="explore-chart" role="img" aria-label="Monthly sale counts for the selected Explore filters"></div>
         <h3>City map</h3>
@@ -892,6 +911,7 @@
     function renderExplore(records) {
       const areaSelect = document.querySelector('#explore-area'), yearSelect = document.querySelector('#explore-year'), bedsSelect = document.querySelector('#explore-beds');
       const minInput = document.querySelector('#explore-min-price'), maxInput = document.querySelector('#explore-max-price');
+      const compareASelect = document.querySelector('#explore-compare-a'), compareBSelect = document.querySelector('#explore-compare-b');
       const distanceMinInput = document.querySelector('#explore-distance-min'), distanceMaxInput = document.querySelector('#explore-distance-max');
       const distanceMinSlider = document.querySelector('#explore-distance-min-slider'), distanceMaxSlider = document.querySelector('#explore-distance-max-slider');
       const featureSelects = [
@@ -931,8 +951,22 @@
       const cityGroup = document.createElement('optgroup'); cityGroup.label = 'Cities';
       cityLocations.sort((a, b) => a.label.localeCompare(b.label)).forEach(location => { const option = document.createElement('option'); option.value = `city:${location.label}`; option.textContent = location.label; cityGroup.append(option); });
       areaSelect.append(campusGroup, cityGroup);
+      for (const select of [compareASelect, compareBSelect]) select.append(campusGroup.cloneNode(true), cityGroup.cloneNode(true));
       [...years].sort((a, b) => Number(a) - Number(b)).forEach(year => { const option = document.createElement('option'); option.value = year; option.textContent = year; yearSelect.append(option); });
       [...bedroomCounts].sort((a, b) => a - b).forEach(beds => { const option = document.createElement('option'); option.value = String(beds); option.textContent = String(beds); bedsSelect.append(option); });
+      const sharedParams = new URLSearchParams(window.location.search);
+      if (sharedParams.get('explore') === '1') {
+        const restoreSelect = (select, key) => { const value = sharedParams.get(key); if (value !== null && [...select.options].some(option => option.value === value)) select.value = value; };
+        const restoreNumber = (input, key) => { const value = sharedParams.get(key); if (value !== null && (value.trim() === '' || Number.isFinite(Number(value)))) input.value = value; };
+        restoreSelect(areaSelect, 'exploreArea'); restoreSelect(yearSelect, 'exploreYear'); restoreSelect(bedsSelect, 'exploreBeds');
+        restoreSelect(compareASelect, 'exploreCompareA'); restoreSelect(compareBSelect, 'exploreCompareB');
+        for (const [key, select] of [['exploreGarage', featureSelects[0][1]], ['exploreBasement', featureSelects[1][1]], ['exploreFireplace', featureSelects[2][1]]]) restoreSelect(select, key);
+        restoreNumber(minInput, 'exploreMinPrice'); restoreNumber(maxInput, 'exploreMaxPrice');
+        const sharedMinMiles = sharedParams.get('exploreMinMiles'), sharedMaxMiles = sharedParams.get('exploreMaxMiles');
+        if (sharedMinMiles !== null && sharedMaxMiles !== null && ((sharedMinMiles.trim() === '' || Number.isFinite(Number(sharedMinMiles))) && (sharedMaxMiles.trim() === '' || Number.isFinite(Number(sharedMaxMiles))))) {
+          distanceMinInput.value = sharedMinMiles; distanceMaxInput.value = sharedMaxMiles;
+        }
+      }
 
       const svg = svgElement('svg', { viewBox: '0 0 960 520', role: 'group', 'aria-labelledby': 'explore-map-title explore-map-desc' });
       svg.append(svgElement('title', { id: 'explore-map-title' }, 'College-town cities on a map of the contiguous United States'));
@@ -1005,7 +1039,40 @@
         update();
       }
 
+      function saveShareableState() {
+        const url = new URL(window.location.href);
+        const state = {
+          explore: '1', view: 'explore-tab', exploreArea: areaSelect.value, exploreYear: yearSelect.value, exploreBeds: bedsSelect.value,
+          exploreMinPrice: minInput.value, exploreMaxPrice: maxInput.value, exploreMinMiles: distanceMinInput.value, exploreMaxMiles: distanceMaxInput.value,
+          exploreGarage: featureSelects[0][1].value, exploreBasement: featureSelects[1][1].value, exploreFireplace: featureSelects[2][1].value,
+          exploreCompareA: compareASelect.value, exploreCompareB: compareBSelect.value
+        };
+        Object.entries(state).forEach(([key, value]) => url.searchParams.set(key, value));
+        window.history.replaceState(window.history.state, '', url);
+      }
+
+      function renderComparison(commonMatches, validFilters = true) {
+        const selections = [
+          [compareASelect, 'a'],
+          [compareBSelect, 'b']
+        ];
+        const result = selections.map(([select, key]) => {
+          const value = select.value, heading = value ? select.selectedOptions[0].textContent : 'Select an area';
+          document.querySelector(`#explore-compare-${key}-heading`).textContent = heading;
+          const selectedSales = value ? commonMatches.filter(sale => value.startsWith('city:') ? sale.city === value.slice(5) : sale.campus === value.slice(7)) : [];
+          const countCell = document.querySelector(`#explore-compare-${key}-count`), medianCell = document.querySelector(`#explore-compare-${key}-median`);
+          countCell.textContent = value && validFilters ? selectedSales.length.toLocaleString('en-US') : '—';
+          medianCell.textContent = !value || !validFilters ? '—' : selectedSales.length ? formatPrice(median(selectedSales.map(sale => sale.price))) : 'No matching sales';
+          return { value, heading, count: selectedSales.length, median: selectedSales.length ? median(selectedSales.map(sale => sale.price)) : null };
+        });
+        const summary = document.querySelector('#explore-compare-summary');
+        if (!validFilters) summary.textContent = 'Enter valid numeric filters to calculate the comparison.';
+        else if (!result[0].value || !result[1].value) summary.textContent = 'Choose two campus areas or cities to compare their median sale prices and sales counts.';
+        else summary.textContent = result.map(area => `${area.heading}: ${area.count.toLocaleString('en-US')} sales${area.median === null ? '' : `, median ${formatPrice(area.median)}`}`).join(' · ');
+      }
+
       function update() {
+        saveShareableState();
         const selectedMin = minInput.value.trim() === '' ? NaN : Number(minInput.value), selectedMax = maxInput.value.trim() === '' ? NaN : Number(maxInput.value);
         const selectedMinMiles = distanceMinInput.value.trim() === '' ? NaN : Number(distanceMinInput.value), selectedMaxMiles = distanceMaxInput.value.trim() === '' ? NaN : Number(distanceMaxInput.value);
         const selectedArea = areaSelect.value, selectedYear = yearSelect.value, selectedBeds = bedsSelect.value;
@@ -1019,16 +1086,22 @@
         if (!Number.isFinite(selectedMin) || !Number.isFinite(selectedMax)) {
           document.querySelector('#explore-summary').textContent = 'Enter numeric minimum and maximum prices to calculate the Explore summary.';
           document.querySelector('#explore-note').textContent = '';
+          renderComparison([], false);
+          chart.replaceChildren();
           return;
         }
         if (!Number.isFinite(selectedMinMiles) || !Number.isFinite(selectedMaxMiles)) {
           document.querySelector('#explore-summary').textContent = 'Enter numeric minimum and maximum campus distances to calculate the Explore summary.';
           document.querySelector('#explore-note').textContent = '';
+          renderComparison([], false);
+          chart.replaceChildren();
           return;
         }
         const lower = Math.max(10000, selectedMin), upper = Math.min(5000000, selectedMax);
         const inSelectedArea = sale => selectedArea === '*' || (selectedArea.startsWith('city:') && sale.city === selectedArea.slice(5)) || (selectedArea.startsWith('campus:') && sale.campus === selectedArea.slice(7));
-        const matched = lower <= upper ? eligibleSales.filter(sale => inSelectedArea(sale) && (selectedYear === '*' || sale.year === selectedYear) && (selectedBeds === '*' || sale.beds === Number(selectedBeds)) && sale.price >= lower && sale.price <= upper && sale.miles >= selectedMinMiles && sale.miles <= selectedMaxMiles && Object.entries(selectedFeatures).every(([key, value]) => value === '*' || sale[key] === value)) : [];
+        const commonMatches = lower <= upper ? eligibleSales.filter(sale => (selectedYear === '*' || sale.year === selectedYear) && (selectedBeds === '*' || sale.beds === Number(selectedBeds)) && sale.price >= lower && sale.price <= upper && sale.miles >= selectedMinMiles && sale.miles <= selectedMaxMiles && Object.entries(selectedFeatures).every(([key, value]) => value === '*' || sale[key] === value)) : [];
+        const matched = commonMatches.filter(inSelectedArea);
+        renderComparison(commonMatches);
         const prices = matched.map(sale => sale.price), distances = matched.map(sale => sale.miles), medianPrice = prices.length ? median(prices) : null, medianMiles = distances.length ? median(distances) : null;
         const areaLabel = selectedArea === '*' ? 'all campus areas and cities' : selectedArea.slice(selectedArea.indexOf(':') + 1);
         const yearLabel = selectedYear === '*' ? 'all sale-date years' : selectedYear;
@@ -1044,12 +1117,14 @@
         months.forEach((month, index) => makeMeasureRow(chart, month, monthCounts[index], maxCount, monthCounts[index].toLocaleString('en-US'), `${month}: ${monthCounts[index].toLocaleString('en-US')} sales under the selected filters`));
       }
       areaSelect.addEventListener('change', update); yearSelect.addEventListener('change', update); bedsSelect.addEventListener('change', update);
+      compareASelect.addEventListener('change', update); compareBSelect.addEventListener('change', update);
       minInput.addEventListener('input', update); maxInput.addEventListener('input', update);
       distanceMinInput.addEventListener('input', () => syncDistanceFromNumber('min'));
       distanceMaxInput.addEventListener('input', () => syncDistanceFromNumber('max'));
       distanceMinSlider.addEventListener('input', () => syncDistanceFromSlider('min'));
       distanceMaxSlider.addEventListener('input', () => syncDistanceFromSlider('max'));
       featureSelects.forEach(([, select]) => select.addEventListener('change', update));
+      syncDistanceSliders();
       update();
     }
     async function render() {
@@ -1081,6 +1156,11 @@
           document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
         });
         if (moveFocus) tab.focus();
+        const url = new URL(window.location.href);
+        if (url.searchParams.has('explore')) {
+          url.searchParams.set('view', tab.id);
+          window.history.replaceState(window.history.state, '', url);
+        }
         if (!rendered.has(tab.id)) {
           renderers[tab.id]();
           rendered.add(tab.id);
@@ -1098,7 +1178,9 @@
         });
       });
       document.querySelector('#report').hidden = false;
-      selectQuestion(tabs[0]);
+      const pageParams = new URLSearchParams(window.location.search);
+      const requestedTab = pageParams.get('view') || (pageParams.get('explore') === '1' ? 'explore-tab' : 'q1-tab');
+      selectQuestion(tabs.find(tab => tab.id === requestedTab) || tabs[0]);
       document.querySelector('#status').remove();
     }
     render().catch(error => { const status = document.querySelector('#status'); status.className = 'error'; status.textContent = `The report could not be calculated: ${error.message} Check that the CSV is available under data/.`; });
