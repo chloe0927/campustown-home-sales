@@ -26,6 +26,11 @@
     .explore-map .map-city:focus { outline: none; stroke: #d59250; stroke-width: 3; }
     .explore-map .map-label { fill: var(--ink); font: 11px system-ui, sans-serif; pointer-events: none; }
     .explore-map .map-grid-label { fill: var(--muted); font: 10px system-ui, sans-serif; }
+    th .sort-button { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+    th .sort-button:focus-visible, .table-pager button:focus-visible { outline: 3px solid #d59250; outline-offset: 2px; }
+    .table-pager { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: .75rem; }
+    .table-pager button { padding: .4rem .7rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--panel); color: var(--ink); font: inherit; cursor: pointer; }
+    .table-pager button:disabled { opacity: .5; cursor: default; }
     .question-tab { padding: .65rem 1rem; border: 0; border-radius: .55rem; background: transparent; color: var(--muted); font: inherit; font-weight: 680; cursor: pointer; }
     .question-tab[aria-selected="true"] { background: var(--accent); color: white; }
     .question-tab:focus-visible { outline: 3px solid #d59250; outline-offset: 2px; }
@@ -103,6 +108,7 @@
         <button class="question-tab" id="q10-tab" type="button" role="tab" aria-selected="false" aria-controls="q10-panel" tabindex="-1">Question 10</button>
         <button class="question-tab" id="insights-tab" type="button" role="tab" aria-selected="false" aria-controls="insights-panel" tabindex="-1">Insights</button>
         <button class="question-tab" id="explore-tab" type="button" role="tab" aria-selected="false" aria-controls="explore-panel" tabindex="-1">Explore</button>
+        <button class="question-tab" id="methods-tab" type="button" role="tab" aria-selected="false" aria-controls="methods-panel" tabindex="-1">Data and Methods</button>
       </div>
       <section class="panel report-panel" id="q1-panel" role="tabpanel" aria-labelledby="q1-tab" tabindex="0">
         <p class="question">Question 1</p>
@@ -348,9 +354,44 @@
         </div>
         <h3>Monthly sales</h3>
         <div class="chart" id="explore-chart" role="img" aria-label="Monthly sale counts for the selected Explore filters"></div>
+        <h3>Filtered sales</h3>
+        <div class="table-wrap">
+          <table id="explore-results-table">
+            <caption>Sales matching the current Explore filters · click a column heading to sort</caption>
+            <thead><tr>
+              <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort-key="listingId" data-sort-label="Listing ID">Listing ID</button></th>
+              <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort-key="city" data-sort-label="City">City</button></th>
+              <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort-key="campus" data-sort-label="Campus area">Campus area</button></th>
+              <th scope="col" aria-sort="descending"><button class="sort-button" type="button" data-sort-key="saleDate" data-sort-label="Sale date">Sale date ↓</button></th>
+              <th scope="col" class="numeric" aria-sort="none"><button class="sort-button" type="button" data-sort-key="price" data-sort-label="Sale price">Sale price</button></th>
+              <th scope="col" class="numeric" aria-sort="none"><button class="sort-button" type="button" data-sort-key="beds" data-sort-label="Bedrooms">Bedrooms</button></th>
+              <th scope="col" class="numeric" aria-sort="none"><button class="sort-button" type="button" data-sort-key="miles" data-sort-label="Miles to campus">Miles to campus</button></th>
+              <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort-key="garage" data-sort-label="Garage">Garage</button></th>
+              <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort-key="basement" data-sort-label="Basement">Basement</button></th>
+              <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort-key="fireplace" data-sort-label="Fireplace">Fireplace</button></th>
+            </tr></thead>
+            <tbody id="explore-results-body"></tbody>
+          </table>
+        </div>
+        <div class="table-pager" aria-label="Explore results pages">
+          <button id="explore-results-prev" type="button">Previous</button>
+          <span id="explore-results-page" aria-live="polite"></span>
+          <button id="explore-results-next" type="button">Next</button>
+        </div>
         <h3>City map</h3>
         <div class="explore-map" id="explore-map" role="group" aria-label="Interactive map of city locations. Select a point to filter Explore by city."></div>
         <p class="method">Explore uses valid prices from $10,000 to $5,000,000 inclusive and only sales with a recorded sale_date, so the year and monthly summaries use the same rows. Distance endpoints are inclusive. Feature values 1 and 0 mean Yes and No; blank values mean Unknown. City coordinates are the median latitude and median longitude of that city's sales, calculated from the source CSV. The dataset does not contain campus coordinates; campus-area filters highlight cities whose records belong to the selected university. Repeated street addresses remain separate sales.</p>
+      </section>
+      <section class="panel report-panel" id="methods-panel" role="tabpanel" aria-labelledby="methods-tab" tabindex="0" hidden>
+        <h2 id="methods-title">Data and Methods</h2>
+        <h3>Price scope</h3>
+        <p>Unless a question says otherwise, price analyses use sales priced from $10,000 to $5,000,000, inclusive. This is an analysis scope, not a claim that every price outside the range is wrong; some higher-priced sales may be real luxury homes. Q2 uses every row with no price rule. Q3 compares city mean-price ranks using both all rows and the scoped prices. Q9 counts every row with a sale date regardless of price. Q1, Q4–Q8, Q10, and Explore apply the valid-price scope.</p>
+        <h3>Groups, dates, and calculations</h3>
+        <p>A campus area is the <code>university</code> value. A city is the city and state together. Year and month come from <code>sale_date</code>. Days on market is <code>contract_date</code> minus <code>list_date</code>, in days; a row missing either date is excluded from that calculation. Explore compares valid-price median sale price and counts for the active filters. Its result table includes each matching sale and can be sorted by any column; sorting is applied to the full filtered result before pagination. City map points use the median latitude and median longitude of that city's sales because the dataset does not include campus coordinates.</p>
+        <h3>Missing values and repeated addresses</h3>
+        <p>A blank date is missing, not zero. Rows missing a date required by a question are left out of that result; Q9 and Explore require a recorded <code>sale_date</code> for month/year summaries. More generally, a row missing a field required for a calculation is excluded from that calculation only; missing values are never imputed as zero. In Explore, <code>has_garage</code>, <code>has_basement</code>, and <code>has_fireplace</code> values of 1 mean Yes, 0 mean No, and blanks mean Unknown. Missing feature values are not treated as No. Rows are never removed because street addresses repeat: <code>listing_id</code> identifies each sale.</p>
+        <h3>Dataset citation</h3>
+        <p>College-town home sales dataset, version 1.0, collected March 2026. The CSV contains 35,442 sales across 18 cities and towns near 11 university campuses in 11 states. File: <code>data/college_town_home_sales.csv</code>. Source values are reported as supplied by the collection source and have not been verified against county records.</p>
       </section>
     </div>
     <noscript>This report needs JavaScript to calculate results from the CSV.</noscript>
@@ -939,7 +980,7 @@
         years.add(year);
         const beds = Number(row.beds); if (Number.isInteger(beds)) bedroomCounts.add(beds);
         const price = Number(row.sale_price);
-        if (Number.isFinite(price) && price >= 10000 && price <= 5000000 && Number.isFinite(miles)) eligibleSales.push({ city, campus: row.university, year, month, beds, price, miles, garage: featureStatus(row.has_garage?.trim()), basement: featureStatus(row.has_basement?.trim()), fireplace: featureStatus(row.has_fireplace?.trim()) });
+        if (Number.isFinite(price) && price >= 10000 && price <= 5000000 && Number.isFinite(miles)) eligibleSales.push({ listingId: row.listing_id, city, campus: row.university, saleDate: row.sale_date, year, month, beds, price, miles, garage: featureStatus(row.has_garage?.trim()), basement: featureStatus(row.has_basement?.trim()), fireplace: featureStatus(row.has_fireplace?.trim()) });
       }
       distanceMinSlider.min = distanceMaxSlider.min = String(dataMinMiles);
       distanceMinSlider.max = distanceMaxSlider.max = String(dataMaxMiles);
@@ -1008,6 +1049,48 @@
       }
       svg.append(leaderLines, pointsLayer);
       document.querySelector('#explore-map').replaceChildren(svg);
+
+      const resultsBody = document.querySelector('#explore-results-body'), pageSize = 50;
+      const previousPageButton = document.querySelector('#explore-results-prev'), nextPageButton = document.querySelector('#explore-results-next');
+      let tableRows = [], tableSortKey = 'saleDate', tableSortDirection = -1, tablePage = 0;
+      function updateSortHeaders() {
+        document.querySelectorAll('#explore-results-table .sort-button').forEach(button => {
+          const active = button.dataset.sortKey === tableSortKey, header = button.closest('th');
+          header.setAttribute('aria-sort', active ? (tableSortDirection === 1 ? 'ascending' : 'descending') : 'none');
+          button.textContent = `${button.dataset.sortLabel}${active ? (tableSortDirection === 1 ? ' ↑' : ' ↓') : ''}`;
+        });
+      }
+      function renderExploreTable(resetPage = false) {
+        if (resetPage) tablePage = 0;
+        const sortedRows = tableRows.slice().sort((a, b) => {
+          const aValue = a[tableSortKey], bValue = b[tableSortKey];
+          const comparison = typeof aValue === 'number' && typeof bValue === 'number' ? aValue - bValue : String(aValue).localeCompare(String(bValue), 'en', { numeric: true });
+          return comparison * tableSortDirection || a.listingId.localeCompare(b.listingId);
+        });
+        const pageCount = Math.max(1, Math.ceil(sortedRows.length / pageSize));
+        tablePage = Math.min(tablePage, pageCount - 1);
+        const start = tablePage * pageSize;
+        resultsBody.replaceChildren();
+        sortedRows.slice(start, start + pageSize).forEach(sale => {
+          const tr = document.createElement('tr');
+          const status = value => value === 'yes' ? 'Yes' : value === 'no' ? 'No' : 'Unknown';
+          addCells(tr, [sale.listingId, sale.city, sale.campus, sale.saleDate, formatPrice(sale.price), String(sale.beds), oneDecimal.format(sale.miles), status(sale.garage), status(sale.basement), status(sale.fireplace)], [4, 5, 6]);
+          resultsBody.append(tr);
+        });
+        const shownEnd = Math.min(start + pageSize, sortedRows.length);
+        document.querySelector('#explore-results-page').textContent = sortedRows.length ? `Showing ${start + 1}–${shownEnd} of ${sortedRows.length.toLocaleString('en-US')} matching sales · page ${tablePage + 1} of ${pageCount}` : 'No matching sales';
+        previousPageButton.disabled = tablePage === 0;
+        nextPageButton.disabled = tablePage >= pageCount - 1;
+        updateSortHeaders();
+      }
+      document.querySelectorAll('#explore-results-table .sort-button').forEach(button => button.addEventListener('click', () => {
+        const key = button.dataset.sortKey;
+        if (key === tableSortKey) tableSortDirection *= -1;
+        else { tableSortKey = key; tableSortDirection = 1; }
+        renderExploreTable(true);
+      }));
+      previousPageButton.addEventListener('click', () => { if (tablePage > 0) { tablePage--; renderExploreTable(); } });
+      nextPageButton.addEventListener('click', () => { if ((tablePage + 1) * pageSize < tableRows.length) { tablePage++; renderExploreTable(); } });
 
       function syncDistanceSliders() {
         const low = distanceMinInput.value.trim() === '' ? NaN : Number(distanceMinInput.value);
@@ -1087,6 +1170,7 @@
           document.querySelector('#explore-summary').textContent = 'Enter numeric minimum and maximum prices to calculate the Explore summary.';
           document.querySelector('#explore-note').textContent = '';
           renderComparison([], false);
+          tableRows = []; renderExploreTable(true);
           chart.replaceChildren();
           return;
         }
@@ -1094,6 +1178,7 @@
           document.querySelector('#explore-summary').textContent = 'Enter numeric minimum and maximum campus distances to calculate the Explore summary.';
           document.querySelector('#explore-note').textContent = '';
           renderComparison([], false);
+          tableRows = []; renderExploreTable(true);
           chart.replaceChildren();
           return;
         }
@@ -1102,6 +1187,7 @@
         const commonMatches = lower <= upper ? eligibleSales.filter(sale => (selectedYear === '*' || sale.year === selectedYear) && (selectedBeds === '*' || sale.beds === Number(selectedBeds)) && sale.price >= lower && sale.price <= upper && sale.miles >= selectedMinMiles && sale.miles <= selectedMaxMiles && Object.entries(selectedFeatures).every(([key, value]) => value === '*' || sale[key] === value)) : [];
         const matched = commonMatches.filter(inSelectedArea);
         renderComparison(commonMatches);
+        tableRows = matched; renderExploreTable(true);
         const prices = matched.map(sale => sale.price), distances = matched.map(sale => sale.miles), medianPrice = prices.length ? median(prices) : null, medianMiles = distances.length ? median(distances) : null;
         const areaLabel = selectedArea === '*' ? 'all campus areas and cities' : selectedArea.slice(selectedArea.indexOf(':') + 1);
         const yearLabel = selectedYear === '*' ? 'all sale-date years' : selectedYear;
@@ -1144,6 +1230,7 @@
         'q9-tab': () => renderQuestion9(cities, records),
         'q10-tab': () => renderQuestion10(records),
         'insights-tab': () => renderInsights(records),
+        'methods-tab': () => {},
         'explore-tab': () => renderExplore(records)
       };
       const rendered = new Set();
