@@ -18,6 +18,13 @@
     .question-nav { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0 0 1.25rem; padding: .35rem; max-width: 100%; width: fit-content; border: 1px solid var(--line); border-radius: .8rem; background: var(--panel); }
     .controls { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; margin: 1rem 0; }
     .controls input { width: 10rem; padding: .45rem .55rem; border: 1px solid var(--line); border-radius: .4rem; color: var(--ink); font: inherit; }
+    .controls select { max-width: 100%; padding: .45rem .55rem; border: 1px solid var(--line); border-radius: .4rem; color: var(--ink); background: var(--panel); font: inherit; }
+    .explore-map { margin-top: 1rem; overflow-x: auto; border: 1px solid var(--line); border-radius: .65rem; background: #f8faf6; }
+    .explore-map svg { display: block; width: 100%; min-width: 700px; height: auto; }
+    .explore-map .map-city { cursor: pointer; }
+    .explore-map .map-city:focus { outline: none; stroke: #d59250; stroke-width: 3; }
+    .explore-map .map-label { fill: var(--ink); font: 11px system-ui, sans-serif; pointer-events: none; }
+    .explore-map .map-grid-label { fill: var(--muted); font: 10px system-ui, sans-serif; }
     .question-tab { padding: .65rem 1rem; border: 0; border-radius: .55rem; background: transparent; color: var(--muted); font: inherit; font-weight: 680; cursor: pointer; }
     .question-tab[aria-selected="true"] { background: var(--accent); color: white; }
     .question-tab:focus-visible { outline: 3px solid #d59250; outline-offset: 2px; }
@@ -79,7 +86,7 @@
   <main>
     <p class="eyebrow">College-town home sales · 2026</p>
     <h1>What homes sell for near campus</h1>
-    <p class="intro">Ten views and additional insights from the college-town home sales data.</p>
+    <p class="intro">Ten report questions, insights, and an interactive view of college-town home sales.</p>
     <p id="status" role="status">Loading sales data from the CSV…</p>
     <div class="report" id="report" hidden>
       <div class="question-nav" role="tablist" aria-label="Choose a report question">
@@ -94,6 +101,7 @@
         <button class="question-tab" id="q9-tab" type="button" role="tab" aria-selected="false" aria-controls="q9-panel" tabindex="-1">Question 9</button>
         <button class="question-tab" id="q10-tab" type="button" role="tab" aria-selected="false" aria-controls="q10-panel" tabindex="-1">Question 10</button>
         <button class="question-tab" id="insights-tab" type="button" role="tab" aria-selected="false" aria-controls="insights-panel" tabindex="-1">Insights</button>
+        <button class="question-tab" id="explore-tab" type="button" role="tab" aria-selected="false" aria-controls="explore-panel" tabindex="-1">Explore</button>
       </div>
       <section class="panel report-panel" id="q1-panel" role="tabpanel" aria-labelledby="q1-tab" tabindex="0">
         <p class="question">Question 1</p>
@@ -282,6 +290,29 @@
           <h3>Using an agent instead of a notebook</h3>
           <p class="answer" id="p2-answer">Using a coding agent was different from working in a pandas or SQL notebook because the output had to become part of the website, not just a result table. I asked for two questions at a time, reviewed the answers and charts, then moved to the next pair. That kept the work manageable and gave me chances to check rules such as inclusive price limits, date handling, and keeping repeated street addresses as separate sales. The agent could edit the HTML and connect calculations, controls, and charts in one pass; in a notebook I could inspect each grouping and intermediate dataframe or query more directly. A concrete benefit was adding later questions using the CSV data already loaded by the page. We also found a problem during review: the page was taking too long and stayed on its loading message. I reported it, and the fix was to parse the CSV once and wait to calculate and render a chart until its question was selected. That kind of whole-page change would take extra steps in a notebook. My preference depends on the task: I would use the agent to build and wire up a report, and a notebook for exploratory checks and comparing calculations.</p>
         </article>
+      </section>
+      <section class="panel report-panel" id="explore-panel" role="tabpanel" aria-labelledby="explore-tab" tabindex="0" hidden>
+        <h2 id="explore-title">Explore</h2>
+        <p class="panel-note">Filter valid-price sales by area, sale year, exact bedroom count, and inclusive price range. Click a city point on the map to select that city.</p>
+        <div class="controls">
+          <label for="explore-area">Campus area or city:</label>
+          <select id="explore-area"><option value="*">All areas</option></select>
+          <label for="explore-year">Sale year:</label>
+          <select id="explore-year"><option value="*">All years</option></select>
+          <label for="explore-beds">Bedrooms (exactly):</label>
+          <select id="explore-beds"><option value="*">Any number</option></select>
+          <label for="explore-min-price">Minimum price ($):</label>
+          <input id="explore-min-price" type="number" step="any" value="10000" inputmode="decimal">
+          <label for="explore-max-price">Maximum price ($):</label>
+          <input id="explore-max-price" type="number" step="any" value="5000000" inputmode="decimal">
+        </div>
+        <p class="answer" id="explore-summary" aria-live="polite"></p>
+        <p class="panel-note" id="explore-note"></p>
+        <h3>Monthly sales</h3>
+        <div class="chart" id="explore-chart" role="img" aria-label="Monthly sale counts for the selected Explore filters"></div>
+        <h3>City map</h3>
+        <div class="explore-map" id="explore-map" role="group" aria-label="Interactive map of city locations. Select a point to filter Explore by city."></div>
+        <p class="method">Explore uses valid prices from $10,000 to $5,000,000 inclusive and only sales with a recorded sale_date, so the year and monthly summaries use the same rows. City coordinates are the median latitude and median longitude of that city's sales, calculated from the source CSV. The dataset does not contain campus coordinates; campus-area filters highlight cities whose records belong to the selected university. Repeated street addresses remain separate sales.</p>
       </section>
     </div>
     <noscript>This report needs JavaScript to calculate results from the CSV.</noscript>
@@ -839,6 +870,110 @@
       ];
       rows.forEach(values => { const tr = document.createElement('tr'); addCells(tr, values, [1, 2]); tbody.append(tr); });
     }
+    function renderExplore(records) {
+      const areaSelect = document.querySelector('#explore-area'), yearSelect = document.querySelector('#explore-year'), bedsSelect = document.querySelector('#explore-beds');
+      const minInput = document.querySelector('#explore-min-price'), maxInput = document.querySelector('#explore-max-price');
+      const cityData = new Map(), campusAreas = new Set(), years = new Set(), bedroomCounts = new Set(), eligibleSales = [];
+      const validSaleDate = /^\d{4}-\d{2}-\d{2}$/;
+      for (const row of records) {
+        const city = `${row.city}, ${row.state}`;
+        const lat = Number(row.latitude), lon = Number(row.longitude);
+        if (Number.isFinite(lat) && Number.isFinite(lon)) {
+          if (!cityData.has(city)) cityData.set(city, { label: city, latitudes: [], longitudes: [], universities: new Set() });
+          const location = cityData.get(city); location.latitudes.push(lat); location.longitudes.push(lon); location.universities.add(row.university);
+        }
+        campusAreas.add(row.university);
+        if (!validSaleDate.test(row.sale_date)) continue;
+        const year = row.sale_date.slice(0, 4), month = Number(row.sale_date.slice(5, 7));
+        if (month < 1 || month > 12) continue;
+        years.add(year);
+        const beds = Number(row.beds); if (Number.isInteger(beds)) bedroomCounts.add(beds);
+        const price = Number(row.sale_price);
+        if (Number.isFinite(price) && price >= 10000 && price <= 5000000) eligibleSales.push({ city, campus: row.university, year, month, beds, price });
+      }
+      const cityLocations = [...cityData.values()].map(location => ({ ...location, lat: median(location.latitudes), lon: median(location.longitudes) }));
+      const campusGroup = document.createElement('optgroup'); campusGroup.label = 'Campus areas';
+      [...campusAreas].sort((a, b) => a.localeCompare(b)).forEach(area => { const option = document.createElement('option'); option.value = `campus:${area}`; option.textContent = area; campusGroup.append(option); });
+      const cityGroup = document.createElement('optgroup'); cityGroup.label = 'Cities';
+      cityLocations.sort((a, b) => a.label.localeCompare(b.label)).forEach(location => { const option = document.createElement('option'); option.value = `city:${location.label}`; option.textContent = location.label; cityGroup.append(option); });
+      areaSelect.append(campusGroup, cityGroup);
+      [...years].sort((a, b) => Number(a) - Number(b)).forEach(year => { const option = document.createElement('option'); option.value = year; option.textContent = year; yearSelect.append(option); });
+      [...bedroomCounts].sort((a, b) => a - b).forEach(beds => { const option = document.createElement('option'); option.value = String(beds); option.textContent = String(beds); bedsSelect.append(option); });
+
+      const svg = svgElement('svg', { viewBox: '0 0 960 520', role: 'group', 'aria-labelledby': 'explore-map-title explore-map-desc' });
+      svg.append(svgElement('title', { id: 'explore-map-title' }, 'College-town cities on a map of the contiguous United States'));
+      svg.append(svgElement('desc', { id: 'explore-map-desc' }, 'Clickable city markers use each city’s median latitude and longitude from all source sales. Select a marker to filter the summary and monthly chart by that city.'));
+      const project = (lon, lat) => ({ x: 44 + (lon + 125) / 59 * 870, y: 22 + (50 - lat) / 26 * 465 });
+      for (let lon = -120; lon <= -70; lon += 10) {
+        const a = project(lon, 24), b = project(lon, 50);
+        svg.append(svgElement('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#e2e8e2', 'stroke-width': 1 }));
+        svg.append(svgElement('text', { x: a.x, y: 508, 'text-anchor': 'middle', class: 'map-grid-label' }, `${Math.abs(lon)}°W`));
+      }
+      for (let lat = 25; lat <= 50; lat += 5) {
+        const a = project(-125, lat), b = project(-66, lat);
+        svg.append(svgElement('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#e2e8e2', 'stroke-width': 1 }));
+        svg.append(svgElement('text', { x: 4, y: a.y + 4, class: 'map-grid-label' }, `${lat}°N`));
+      }
+      const outline = [[-124.7,48.5],[-123,46],[-124,42],[-120,39],[-119,36],[-117,34],[-116,32.5],[-114.7,32.7],[-111,31.3],[-109,31.3],[-106.5,31.8],[-103,29.8],[-100,29],[-97.2,25.8],[-96,28.5],[-93.7,29.5],[-90,29],[-88,30.3],[-86,30.3],[-85,30.1],[-82.5,27],[-80.6,25],[-80.2,28],[-81,30.5],[-80,32],[-78.5,34.5],[-76,35],[-75,37],[-74,40],[-72,41.5],[-70,43],[-69,45],[-71.5,45],[-73,45],[-74.5,44.8],[-75.5,43],[-77,43],[-79,43],[-80.5,42],[-82.5,41.7],[-84.7,46],[-89,47],[-90,46],[-92,46.5],[-95,49],[-100,49],[-106,49],[-111,49],[-117,49],[-120,49],[-124.7,48.5]];
+      const outlinePath = outline.map(([lon, lat], index) => { const point = project(lon, lat); return `${index ? 'L' : 'M'}${point.x},${point.y}`; }).join(' ') + ' Z';
+      svg.append(svgElement('path', { d: outlinePath, fill: '#edf1eb', 'fill-opacity': 0.58, stroke: '#98a79f', 'stroke-width': 1.5 }));
+      const labelOffsets = { 'Davis, CA': [-50,-11], 'Madison, WI': [-49,-10], 'Middleton, WI': [8,14], 'Champaign, IL': [-69,-10], 'Urbana, IL': [8,-10], 'Savoy, IL': [8,19], 'Lafayette, IN': [-61,-9], 'West Lafayette, IN': [8,16], 'Chapel Hill, NC': [-76,-10], 'Carrboro, NC': [8,-9], 'Pittsboro, NC': [8,16], 'Gainesville, FL': [-57,-9], 'Newberry, FL': [8,15] };
+      const markers = new Map();
+      const leaderLines = svgElement('g', { 'aria-hidden': 'true', 'pointer-events': 'none' });
+      const pointsLayer = svgElement('g');
+      const displayPoints = [];
+      const candidateOffsets = [[0,0],[0,-16],[16,0],[-16,0],[0,16],[16,-16],[-16,-16],[16,16],[-16,16],[32,0],[-32,0],[0,-32],[0,32],[32,-16],[-32,-16],[32,16],[-32,16],[16,-32],[-16,-32],[16,32],[-16,32]];
+      for (const location of cityLocations) {
+        const point = project(location.lon, location.lat);
+        const [offsetX, offsetY] = candidateOffsets.find(([dx, dy]) => displayPoints.every(other => Math.hypot(point.x + dx - other.x, point.y + dy - other.y) >= 15)) || [0, 0];
+        const displayPoint = { x: point.x + offsetX, y: point.y + offsetY }, group = svgElement('g', { class: 'map-city-group' });
+        displayPoints.push(displayPoint);
+        if (offsetX || offsetY) leaderLines.append(svgElement('line', { x1: point.x, y1: point.y, x2: displayPoint.x, y2: displayPoint.y, stroke: '#586b70', 'stroke-width': 1 }));
+        const marker = svgElement('circle', { cx: displayPoint.x, cy: displayPoint.y, r: 6, class: 'map-city', fill: '#146b62', stroke: '#fffefa', 'stroke-width': 2, tabindex: 0, role: 'button', 'aria-label': `Filter by ${location.label}`, 'aria-pressed': 'false', 'data-city': location.label });
+        marker.append(svgElement('title', {}, `${location.label} · median coordinates ${location.lat.toFixed(4)}° N, ${Math.abs(location.lon).toFixed(4)}° W · select to filter`));
+        const [dx, dy] = labelOffsets[location.label] || [8, -8];
+        const label = svgElement('text', { x: displayPoint.x + dx, y: displayPoint.y + dy, class: 'map-label' }, location.label);
+        group.append(marker, label); pointsLayer.append(group); markers.set(location.label, marker);
+        const selectCity = () => { areaSelect.value = `city:${location.label}`; update(); };
+        marker.addEventListener('click', selectCity);
+        marker.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectCity(); } });
+      }
+      svg.append(leaderLines, pointsLayer);
+      document.querySelector('#explore-map').replaceChildren(svg);
+
+      function update() {
+        const selectedMin = minInput.value.trim() === '' ? NaN : Number(minInput.value), selectedMax = maxInput.value.trim() === '' ? NaN : Number(maxInput.value);
+        const selectedArea = areaSelect.value, selectedYear = yearSelect.value, selectedBeds = bedsSelect.value;
+        for (const [label, marker] of markers) {
+          const selected = selectedArea === `city:${label}` || (selectedArea.startsWith('campus:') && cityData.get(label).universities.has(selectedArea.slice(7)));
+          marker.setAttribute('fill', selected ? '#bd642e' : '#146b62');
+          marker.setAttribute('aria-pressed', String(selected));
+        }
+        const chart = document.querySelector('#explore-chart'); chart.replaceChildren();
+        if (!Number.isFinite(selectedMin) || !Number.isFinite(selectedMax)) {
+          document.querySelector('#explore-summary').textContent = 'Enter numeric minimum and maximum prices to calculate the Explore summary.';
+          document.querySelector('#explore-note').textContent = '';
+          return;
+        }
+        const lower = Math.max(10000, selectedMin), upper = Math.min(5000000, selectedMax);
+        const inSelectedArea = sale => selectedArea === '*' || (selectedArea.startsWith('city:') && sale.city === selectedArea.slice(5)) || (selectedArea.startsWith('campus:') && sale.campus === selectedArea.slice(7));
+        const matched = lower <= upper ? eligibleSales.filter(sale => inSelectedArea(sale) && (selectedYear === '*' || sale.year === selectedYear) && (selectedBeds === '*' || sale.beds === Number(selectedBeds)) && sale.price >= lower && sale.price <= upper) : [];
+        const prices = matched.map(sale => sale.price), medianPrice = prices.length ? median(prices) : null;
+        const areaLabel = selectedArea === '*' ? 'all campus areas and cities' : selectedArea.slice(selectedArea.indexOf(':') + 1);
+        const yearLabel = selectedYear === '*' ? 'all sale-date years' : selectedYear;
+        const bedsLabel = selectedBeds === '*' ? 'any bedroom count' : `exactly ${selectedBeds} bedrooms`;
+        const rangeLabel = lower <= upper ? `${moneyOneDecimal.format(lower)}–${moneyOneDecimal.format(upper)}, inclusive` : 'no overlap with the valid-price scope';
+        document.querySelector('#explore-summary').textContent = matched.length ? `${matched.length.toLocaleString('en-US')} sales match. Median sale price: ${formatPrice(medianPrice)}.` : 'No sales match the selected filters.';
+        document.querySelector('#explore-note').textContent = `${areaLabel} · ${yearLabel} · ${bedsLabel} · ${rangeLabel} · valid prices only`;
+        const monthCounts = Array(12).fill(0); matched.forEach(sale => monthCounts[sale.month - 1]++);
+        const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        const maxCount = Math.max(1, ...monthCounts);
+        months.forEach((month, index) => makeMeasureRow(chart, month, monthCounts[index], maxCount, monthCounts[index].toLocaleString('en-US'), `${month}: ${monthCounts[index].toLocaleString('en-US')} sales under the selected filters`));
+      }
+      areaSelect.addEventListener('change', update); yearSelect.addEventListener('change', update); bedsSelect.addEventListener('change', update);
+      minInput.addEventListener('input', update); maxInput.addEventListener('input', update);
+      update();
+    }
     async function render() {
       const response = await fetch('data/college_town_home_sales.csv');
       if (!response.ok) throw new Error(`Could not load the CSV (${response.status}).`);
@@ -855,7 +990,8 @@
         'q8-tab': () => renderQuestion8(cities, records),
         'q9-tab': () => renderQuestion9(cities, records),
         'q10-tab': () => renderQuestion10(records),
-        'insights-tab': () => renderInsights(records)
+        'insights-tab': () => renderInsights(records),
+        'explore-tab': () => renderExplore(records)
       };
       const rendered = new Set();
       const tabs = [...document.querySelectorAll('[role="tab"]')];
