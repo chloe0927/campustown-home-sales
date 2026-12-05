@@ -79,7 +79,7 @@
   <main>
     <p class="eyebrow">College-town home sales · 2026</p>
     <h1>What homes sell for near campus</h1>
-    <p class="intro">Eight views of college-town home sales, with every result calculated directly from the source data.</p>
+    <p class="intro">Ten views of college-town home sales, with every result calculated directly from the source data.</p>
     <p id="status" role="status">Loading sales data from the CSV…</p>
     <div class="report" id="report" hidden>
       <div class="question-nav" role="tablist" aria-label="Choose a report question">
@@ -91,6 +91,8 @@
         <button class="question-tab" id="q6-tab" type="button" role="tab" aria-selected="false" aria-controls="q6-panel" tabindex="-1">Question 6</button>
         <button class="question-tab" id="q7-tab" type="button" role="tab" aria-selected="false" aria-controls="q7-panel" tabindex="-1">Question 7</button>
         <button class="question-tab" id="q8-tab" type="button" role="tab" aria-selected="false" aria-controls="q8-panel" tabindex="-1">Question 8</button>
+        <button class="question-tab" id="q9-tab" type="button" role="tab" aria-selected="false" aria-controls="q9-panel" tabindex="-1">Question 9</button>
+        <button class="question-tab" id="q10-tab" type="button" role="tab" aria-selected="false" aria-controls="q10-panel" tabindex="-1">Question 10</button>
       </div>
       <section class="panel report-panel" id="q1-panel" role="tabpanel" aria-labelledby="q1-tab" tabindex="0">
         <p class="question">Question 1</p>
@@ -222,6 +224,43 @@
           </table>
         </div>
         <p class="method">Both entered endpoints are inclusive. The selected range is intersected with the valid-price scope of $10,000 to $5,000,000 inclusive. Days on market = contract_date minus list_date; rows missing either date are excluded. Rows sharing an address remain separate sales, and site filters do not affect this result.</p>
+      </section>
+      <section class="panel report-panel" id="q9-panel" role="tabpanel" aria-labelledby="q9-tab" tabindex="0" hidden>
+        <p class="question">Question 9</p>
+        <h2 id="q9-title">How many sales were recorded each month in a selected city and year?</h2>
+        <div class="controls">
+          <label for="q9-city">City:</label>
+          <select id="q9-city"></select>
+          <label for="q9-year">Year:</label>
+          <select id="q9-year"></select>
+        </div>
+        <p class="answer" id="q9-answer" aria-live="polite"></p>
+        <p class="panel-note" id="q9-note"></p>
+        <div class="chart" id="q9-chart" role="img" aria-label="Monthly sale counts, January through December"></div>
+        <p class="method">Q9 counts every source row with a valid sale_date for the selected city and year, regardless of price. All twelve months appear, including months with no sales. Repeated street addresses remain separate sales.</p>
+      </section>
+      <section class="panel report-panel" id="q10-panel" role="tabpanel" aria-labelledby="q10-tab" tabindex="0" hidden>
+        <p class="question">Question 10</p>
+        <h2 id="q10-title">What is the median distance to campus under a selected budget and bedroom limit?</h2>
+        <div class="controls">
+          <label for="q10-campus">Campus area:</label>
+          <select id="q10-campus"></select>
+          <label for="q10-budget">Maximum budget ($):</label>
+          <input id="q10-budget" type="number" step="any" value="5000000" inputmode="decimal">
+          <label for="q10-beds">Minimum bedrooms:</label>
+          <input id="q10-beds" type="number" step="1" value="3" inputmode="numeric">
+        </div>
+        <p class="answer" id="q10-answer" aria-live="polite"></p>
+        <p class="panel-note" id="q10-note"></p>
+        <div class="chart" id="q10-chart" role="img" aria-label="Median distance to campus for the selected campus area and conditions"></div>
+        <div class="table-wrap">
+          <table>
+            <caption>Median distance and eligible sales for the selected conditions</caption>
+            <thead><tr><th scope="col">Campus area</th><th scope="col" class="numeric">Sales used</th><th scope="col" class="numeric">Median miles to campus</th></tr></thead>
+            <tbody id="q10-results"></tbody>
+          </table>
+        </div>
+        <p class="method">Q10 uses valid prices from $10,000 to $5,000,000 inclusive, sale_price at or below the maximum budget, and at least the selected number of bedrooms. Both limits are inclusive. Distance is the CSV miles_to_campus value; repeated street addresses remain separate sales.</p>
       </section>
     </div>
     <noscript>This report needs JavaScript to calculate results from the CSV.</noscript>
@@ -656,6 +695,84 @@
       maxInput.addEventListener('input', update);
       update();
     }
+    function renderQuestion9(cities, records) {
+      const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      const citySelect = document.querySelector('#q9-city'), yearSelect = document.querySelector('#q9-year');
+      const cityOptions = cities.map(city => city.label).sort((a, b) => a.localeCompare(b));
+      const counts = new Map(), years = new Set();
+      for (const label of cityOptions) {
+        const option = document.createElement('option'); option.value = label; option.textContent = label; citySelect.append(option);
+      }
+      for (const row of records) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(row.sale_date)) continue;
+        const year = row.sale_date.slice(0, 4), month = Number(row.sale_date.slice(5, 7));
+        if (month < 1 || month > 12) continue;
+        const label = `${row.city}, ${row.state}`;
+        years.add(year);
+        const key = `${label}\u0000${year}`;
+        if (!counts.has(key)) counts.set(key, Array(12).fill(0));
+        counts.get(key)[month - 1]++;
+      }
+      [...years].sort((a, b) => Number(a) - Number(b)).forEach(year => {
+        const option = document.createElement('option'); option.value = year; option.textContent = year; yearSelect.append(option);
+      });
+      if (cityOptions.length) citySelect.value = cityOptions[0];
+      if (years.size) yearSelect.value = [...years].sort((a, b) => Number(b) - Number(a))[0];
+      function update() {
+        const city = citySelect.value, year = yearSelect.value;
+        const monthCounts = counts.get(`${city}\u0000${year}`) || Array(12).fill(0);
+        const total = monthCounts.reduce((sum, count) => sum + count, 0), peak = Math.max(...monthCounts);
+        const peakMonths = monthNames.filter((_, index) => monthCounts[index] === peak);
+        document.querySelector('#q9-answer').textContent = total ? `${city} recorded ${total.toLocaleString('en-US')} sales in ${year}. The most sales were in ${peakMonths.map(month => `${month} (${peak.toLocaleString('en-US')})`).join('; ')}.${peakMonths.length > 1 ? ' These months are tied.' : ''}` : `${city} recorded no sales with a sale date in ${year}.`;
+        document.querySelector('#q9-note').textContent = `${city} · ${year} · all recorded prices included · ${total.toLocaleString('en-US')} sales`;
+        const chart = document.querySelector('#q9-chart'); chart.replaceChildren();
+        const max = Math.max(1, peak);
+        monthNames.forEach((month, index) => makeMeasureRow(chart, month, monthCounts[index], max, monthCounts[index].toLocaleString('en-US'), `${month} ${year}: ${monthCounts[index].toLocaleString('en-US')} sales`));
+      }
+      citySelect.addEventListener('change', update);
+      yearSelect.addEventListener('change', update);
+      update();
+    }
+    function renderQuestion10(records) {
+      const campusSelect = document.querySelector('#q10-campus'), budgetInput = document.querySelector('#q10-budget'), bedsInput = document.querySelector('#q10-beds');
+      const campusAreas = [...new Set(records.map(row => row.university))].sort((a, b) => a.localeCompare(b));
+      for (const area of campusAreas) {
+        const option = document.createElement('option'); option.value = area; option.textContent = area; campusSelect.append(option);
+      }
+      const byCampus = new Map(campusAreas.map(area => [area, []]));
+      let maxDistance = 0;
+      for (const row of records) {
+        const price = Number(row.sale_price), beds = Number(row.beds), miles = Number(row.miles_to_campus);
+        if (!Number.isFinite(price) || price < 10000 || price > 5000000 || !Number.isFinite(beds) || !Number.isFinite(miles)) continue;
+        byCampus.get(row.university).push({ price, beds, miles });
+        maxDistance = Math.max(maxDistance, miles);
+      }
+      function update() {
+        const budget = budgetInput.value.trim() === '' ? NaN : Number(budgetInput.value);
+        const minBeds = bedsInput.value.trim() === '' ? NaN : Number(bedsInput.value);
+        const chart = document.querySelector('#q10-chart'), tbody = document.querySelector('#q10-results');
+        chart.replaceChildren(); tbody.replaceChildren();
+        if (!Number.isFinite(budget) || !Number.isInteger(minBeds)) {
+          document.querySelector('#q10-answer').textContent = 'Enter a numeric maximum budget and a whole-number minimum bedroom count.';
+          document.querySelector('#q10-note').textContent = '';
+          return;
+        }
+        const area = campusSelect.value;
+        const eligible = (byCampus.get(area) || []).filter(sale => sale.price <= budget && sale.beds >= minBeds);
+        const miles = eligible.map(sale => sale.miles), distanceMedian = miles.length ? median(miles) : null;
+        const budgetText = moneyOneDecimal.format(budget);
+        document.querySelector('#q10-note').textContent = `${area} · maximum budget ${budgetText} inclusive · at least ${minBeds} bedrooms · valid-price scope $10,000–$5,000,000`;
+        document.querySelector('#q10-answer').textContent = distanceMedian === null ? `No sales meet the conditions for ${area} (maximum budget ${budgetText}, at least ${minBeds} bedrooms).` : `For ${area}, the median distance to campus is ${oneDecimal.format(distanceMedian)} miles across ${eligible.length.toLocaleString('en-US')} sales meeting the conditions.`;
+        const formatted = distanceMedian === null ? 'No sales' : `${oneDecimal.format(distanceMedian)} miles`;
+        makeMeasureRow(chart, 'Median miles to campus', distanceMedian || 0, Math.max(1, maxDistance), formatted, distanceMedian === null ? `${area}: no eligible sales` : `${area}: median ${formatted} from ${eligible.length.toLocaleString('en-US')} eligible sales`);
+        const tr = document.createElement('tr'); if (eligible.length) tr.className = 'highlight';
+        addCells(tr, [area, eligible.length.toLocaleString('en-US'), formatted], [1, 2]); tbody.append(tr);
+      }
+      campusSelect.addEventListener('change', update);
+      budgetInput.addEventListener('input', update);
+      bedsInput.addEventListener('input', update);
+      update();
+    }
     async function render() {
       const response = await fetch('data/college_town_home_sales.csv');
       if (!response.ok) throw new Error(`Could not load the CSV (${response.status}).`);
@@ -669,7 +786,9 @@
         'q5-tab': () => renderQuestion5(records),
         'q6-tab': () => renderQuestion6(records),
         'q7-tab': () => renderQuestion7(cities, records),
-        'q8-tab': () => renderQuestion8(cities, records)
+        'q8-tab': () => renderQuestion8(cities, records),
+        'q9-tab': () => renderQuestion9(cities, records),
+        'q10-tab': () => renderQuestion10(records)
       };
       const rendered = new Set();
       const tabs = [...document.querySelectorAll('[role="tab"]')];
