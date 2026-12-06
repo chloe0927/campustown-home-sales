@@ -75,6 +75,14 @@
     .chart-scroll .change-dot { fill: var(--accent); }
     .chart-scroll .change-dot.negative { fill: var(--orange); }
 
+
+    .insight-chart-title { margin:.85rem 0 .3rem; color:#5f4b6b; font-family:'Quicksand Variable','Quicksand',sans-serif; font-size:1.08rem; }
+    [data-theme="dark"] .insight-chart-title { color:#eadcf0; }
+    .comparison-card { margin:1.25rem 0 1.8rem; padding:clamp(.8rem,2.5vw,1.35rem); border:1px solid #e5d8ed; border-radius:1.1rem; background:linear-gradient(135deg,#faf5ff 0%,#fffdf9 100%); box-shadow:0 5px 18px rgb(73 57 79 / 5%); }
+    .comparison-card h3 { margin-top:0; }
+    .comparison-card .table-wrap { margin-top:.8rem; }
+    html[data-theme="dark"] .comparison-card { border-color:#66536e; background:linear-gradient(135deg,#332a3d 0%,#2c2731 100%); box-shadow:0 5px 18px rgb(0 0 0 / 18%); }
+
     .report-chart { display:block; width:100%; min-width:700px; height:auto; overflow:visible; font-family:Nunito,system-ui,sans-serif; }
     .chart .gridline { stroke:#e4dce9; stroke-width:1; }
     .chart .chart-small { fill:#82768a; font-size:11px; }
@@ -624,6 +632,9 @@
           <p class="question">P1 · Data quality</p>
           <h3>How price outliers affect city means</h3>
           <p class="answer" id="p1-answer"></p>
+          <h4 class="insight-chart-title">Athens, GA mean sale price under two price scopes</h4>
+          <p class="chart-axis-labels">Scope · <span class="axis-x">Mean sale price (USD) →</span></p>
+          <div class="chart" id="p1-chart" role="group" aria-label="Athens, Georgia mean sale price using all recorded prices compared with valid prices from 10,000 to 5,000,000 dollars inclusive"></div>
           <div class="table-wrap">
             <table>
               <caption>Athens, GA: effect of the valid-price scope</caption>
@@ -673,13 +684,14 @@
         </div>
         <p class="answer" id="explore-summary" aria-live="polite"></p>
         <p class="panel-note" id="explore-note"></p>
+        <div class="comparison-card" id="explore-comparison">
         <h3>Compare two areas</h3>
         <p class="panel-note">Comparison uses the shared year, bedroom, price, distance, and feature filters. The two comparison areas are independent of the map selection.</p>
         <div class="controls">
-          <label for="explore-compare-a">First campus area or city:</label>
-          <select id="explore-compare-a"><option value="">Select an area</option></select>
-          <label for="explore-compare-b">Second campus area or city:</label>
-          <select id="explore-compare-b"><option value="">Select an area</option></select>
+          <span class="control-group"><label for="explore-compare-a">First campus area or city:</label>
+          <select id="explore-compare-a"><option value="">Select an area</option></select></span>
+          <span class="control-group"><label for="explore-compare-b">Second campus area or city:</label>
+          <select id="explore-compare-b"><option value="">Select an area</option></select></span>
         </div>
         <p class="panel-note" id="explore-compare-summary" aria-live="polite"></p>
         <div class="table-wrap">
@@ -691,6 +703,7 @@
               <tr><th scope="row">Median sale price</th><td class="numeric" id="explore-compare-a-median">—</td><td class="numeric" id="explore-compare-b-median">—</td></tr>
             </tbody>
           </table>
+        </div>
         </div>
         <h3>Monthly sales under selected filters</h3>
         <p class="chart-axis-labels">Month · <span class="axis-x">Sales count →</span></p>
@@ -1423,6 +1436,13 @@
         ['City mean rank', String(allRanks.get(athens.label)), String(scopedRanks.get(athens.label))]
       ];
       rows.forEach(values => { const tr = document.createElement('tr'); addCells(tr, values, [1, 2]); tbody.append(tr); });
+      const allMean = athens.allSum / athens.all.length, validMean = athens.scopedSum / athens.scoped.length;
+      const chart = document.querySelector('#p1-chart');
+      const svg = chartSvg(chart, 'Athens, Georgia mean sale price: all source prices compared with valid prices from 10,000 to 5,000,000 dollars inclusive', 850, 195);
+      renderHorizontalMetric(svg, [
+        { label: 'All rows', value: allMean, display: formatExact(allMean), tooltip: `Athens, GA · all recorded prices · mean ${formatExact(allMean)} · ${athens.all.length.toLocaleString('en-US')} sales` },
+        { label: 'Valid prices', value: validMean, display: formatExact(validMean), accent: 'violet', tooltip: `Athens, GA · valid prices ($10,000–$5,000,000 inclusive) · mean ${formatExact(validMean)} · ${athens.scoped.length.toLocaleString('en-US')} sales` }
+      ], { mark: 'bar', axis: 'Mean sale price (USD)', tickFormat: formatCompact });
     }
     function renderExplore(records) {
       const areaSelect = document.querySelector('#explore-area'), yearSelect = document.querySelector('#explore-year'), bedsSelect = document.querySelector('#explore-beds');
