@@ -105,6 +105,11 @@
       --butter: #FFF0B5;
       --pistachio: #D6EBD5;
       --cream: #FFFAF5;
+      --chart-muted: #C5E3F6;
+      --chart-highlight: #8558ae;
+      --chart-rose: #c65f8e;
+      --map-point: #a990c0;
+      --map-selected: #8558ae;
     }
     html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
     body { background: var(--paper); color: var(--ink); font-family: 'Nunito Variable', 'Nunito', sans-serif; }
@@ -155,6 +160,7 @@
     .bar { background: #b69bce; }
     .bar.mean { background: #e4a7be; }
     .place, .price { color: #55475c; }
+    .place { overflow: visible; text-overflow: clip; white-space: normal; line-height: 1.25; }
     .chart-scroll .rank-line { stroke: #bcaec5; }
     .chart-scroll .rank-line.changed, .chart-scroll .rank-dot.changed { stroke: #cf88a6; fill: #cf88a6; }
     .chart-scroll .rank-dot, .chart-scroll .change-dot { fill: #9b80b6; }
@@ -178,10 +184,94 @@
     .explore-map { border-color: #e4dbe9; border-radius: 1rem; background: #f5f9fc; }
     #status { color: var(--muted); }
     .method { color: #786d7b; }
+    .question-visual h3.chart-title { margin: 0 0 .2rem; color: #5f4b6b; font-size: 1.08rem; }
+    .question-visual .chart-scroll svg { min-width: 0; }
+    .chart-axis-labels { margin: 0 0 .9rem; color: #817489; font-size: .78rem; font-weight: 750; letter-spacing: .035em; }
+    .chart-axis-labels .axis-x { color: #674d79; }
+    .bar-axis { display: grid; grid-template-columns: minmax(7.5rem, 11rem) minmax(4rem, 1fr) minmax(6rem, 7.5rem); gap: .65rem; margin-top: .15rem; }
+    .bar-axis-scale { display: flex; justify-content: space-between; border-top: 1px solid #d9cde1; padding-top: .3rem; color: #786b80; font-size: .72rem; font-variant-numeric: tabular-nums; }
+    .bar-axis-end { white-space: nowrap; }
+    .bar-row { position: relative; border-radius: .45rem; transition: background-color .16s ease; }
+    .bar-row:hover, .bar-row:focus-visible { background: #faf6fc; }
+    .bar-row:focus-visible { outline: 2px solid #9a76b5; outline-offset: 2px; }
+    .bar-row[data-tooltip]::after {
+      position: absolute; z-index: 12; left: min(35%, 14rem); bottom: calc(100% - .15rem); display: none;
+      max-width: min(28rem, 90vw); padding: .55rem .75rem; border: 1px solid #d9c8e6; border-radius: .65rem;
+      background: #4d3a58; color: #fffaf5; box-shadow: 0 6px 20px rgb(73 57 79 / 18%);
+      content: attr(data-tooltip); font-size: .78rem; font-weight: 650; line-height: 1.35; white-space: normal;
+    }
+    .bar-row[data-tooltip]:hover::after, .bar-row[data-tooltip]:focus-visible::after { display: block; }
+    .chart-tooltip {
+      position: fixed; z-index: 100; max-width: min(28rem, 88vw); padding: .6rem .8rem; border: 1px solid #d9c8e6;
+      border-radius: .7rem; background: #4d3a58; color: #fffaf5; box-shadow: 0 8px 24px rgb(73 57 79 / 20%);
+      font-size: .8rem; font-weight: 700; line-height: 1.4; pointer-events: none;
+    }
+    .bar-row.highlight-row { background: #f6effb; }
+    .bar-row.highlight-rose { background: #fff1f6; }
+    .bar { background: var(--chart-muted); }
+    .bar.mean { background: #e9c0d1; }
+    .bar.highlight { background: var(--chart-highlight); }
+    .bar.mean.highlight { background: var(--chart-rose); }
+    .bar-row.highlight-rose .bar.highlight { background: var(--chart-rose); }
+    .bar-row.highlight-violet .bar.highlight { background: var(--chart-highlight); }
+    .chart-scroll .rank-line { stroke: #c8bdcf; }
+    .chart-scroll .rank-line.changed { stroke: var(--chart-rose); }
+    .chart-scroll .rank-dot { fill: #b7a6c7; }
+    .chart-scroll .rank-dot.changed { fill: var(--chart-rose); }
+    .chart-scroll .chart-label.changed { fill: var(--chart-rose); font-weight: 800; }
+    .chart-scroll .change-line { stroke: #c8bdcf; }
+    .chart-scroll .change-line.negative, .chart-scroll .change-dot.negative { stroke: var(--chart-rose); fill: var(--chart-rose); }
+    .chart-scroll .change-line.leader, .chart-scroll .change-dot.leader { stroke: var(--chart-highlight); fill: var(--chart-highlight); }
+    .chart-scroll .chart-label.leader { fill: var(--chart-highlight); font-weight: 800; }
+    .chart-scroll .chart-label.negative { fill: var(--chart-rose); font-weight: 700; }
+    .chart-scroll .chart-axis-title { fill: #65526e; font-size: 12px; font-weight: 750; }
+    .chart-scroll .data-point { cursor: help; }
+    .chart-scroll .data-point:hover, .chart-scroll .data-point:focus { stroke: #604376; stroke-width: 3; }
+    .sort-button { display: inline-flex; align-items: center; gap: .4rem; }
+    th .sort-button::after { color: #a695b1; content: '↕'; font-size: .9rem; font-weight: 800; }
+    th[aria-sort="ascending"] .sort-button::after { color: var(--chart-highlight); content: '↑'; }
+    th[aria-sort="descending"] .sort-button::after { color: var(--chart-highlight); content: '↓'; }
+    .sort-button:hover { color: var(--chart-highlight); }
+    .table-wrap { border-color: #e5dbe9; box-shadow: 0 4px 14px rgb(73 57 79 / 4%); }
+    thead { background: #f7f1fa; }
+    tbody tr { transition: background-color .15s ease; }
+    tbody tr:hover { background: #f4edf9; }
+    tbody tr.highlight td { background: #f3eafb; color: #604376; }
+    .controls label { color: #5f5066; font-weight: 750; }
+    .controls input:not([type="range"]), .controls select {
+      min-height: 2.65rem; padding: .55rem .8rem; border: 1px solid #ded1e7; border-radius: .75rem;
+      background-color: #fffefd; box-shadow: 0 2px 5px rgb(73 57 79 / 4%); transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+    }
+    .controls input:hover:not([type="range"]), .controls select:hover { border-color: #baa3cc; background-color: #fdfaff; }
+    .controls input:focus-visible, .controls select:focus-visible, .table-pager button:focus-visible, .sort-button:focus-visible {
+      outline: 3px solid #d8c4f0; outline-offset: 2px; border-color: #8966a7;
+    }
+    .controls input[type="range"] { height: 1.35rem; accent-color: var(--chart-highlight); cursor: grab; }
+    .controls input[type="range"]:active { cursor: grabbing; }
+    .controls input[type="range"]::-webkit-slider-runnable-track { height: .42rem; border: 1px solid #e1d7e8; border-radius: 99px; background: #eee7f3; }
+    .controls input[type="range"]::-moz-range-track { height: .42rem; border: 1px solid #e1d7e8; border-radius: 99px; background: #eee7f3; }
+    .controls input[type="range"]::-webkit-slider-thumb { width: 1rem; height: 1rem; margin-top: -.34rem; border: 2px solid #fffaf5; border-radius: 50%; background: var(--chart-highlight); box-shadow: 0 1px 5px rgb(73 57 79 / 28%); -webkit-appearance: none; }
+    .controls input[type="range"]::-moz-range-thumb { width: .85rem; height: .85rem; border: 2px solid #fffaf5; border-radius: 50%; background: var(--chart-highlight); box-shadow: 0 1px 5px rgb(73 57 79 / 28%); }
+    .table-pager button { color: #594765; transition: transform .16s ease, background-color .16s ease, box-shadow .16s ease; }
+    .table-pager button:hover:not(:disabled) { transform: translateY(-1px); background: #eee2f7; box-shadow: 0 3px 9px rgb(73 57 79 / 10%); }
+    .explore-map { border-color: #dcd0e5; background: linear-gradient(145deg, #f3f8fb, #fbf7fc); box-shadow: 0 7px 20px rgb(73 57 79 / 6%); }
+    .explore-map .map-grid-label { fill: #8b7c91; font-family: 'Nunito Variable', sans-serif; font-size: 11px; }
+    .explore-map .map-axis-title { fill: #695876; font-family: 'Nunito Variable', sans-serif; font-size: 12px; font-weight: 800; letter-spacing: .04em; }
+    .explore-map .map-label { fill: #594765; font-family: 'Nunito Variable', sans-serif; font-size: 12px; font-weight: 700; paint-order: stroke; stroke: #fffbf8; stroke-width: 3px; stroke-linejoin: round; }
+    .explore-map .map-city { fill: var(--map-point); stroke: #fffaf5; transition: r .15s ease, fill .15s ease; }
+    .explore-map .map-city:hover, .explore-map .map-city:focus-visible { fill: var(--chart-rose); r: 8px; outline: none; }
+    .explore-map .map-city[aria-pressed="true"] { fill: var(--map-selected); stroke: #59406b; stroke-width: 3px; }
+    .explore-map .map-city-group:hover .map-label { fill: #4c365b; }
+    @media (max-width: 780px) {
+      .bar-axis { grid-template-columns: minmax(6.7rem, 1fr) minmax(3rem, 1fr) minmax(5.9rem, auto); gap: .45rem; }
+      .chart-axis-labels { font-size: .72rem; }
+      .controls input[type="range"] { width: min(12rem, 42vw); }
+      .bar-row[data-tooltip]::after { left: .25rem; bottom: calc(100% - .1rem); }
+    }
     @media (max-width: 780px) {
       main { width: min(100% - 1.25rem, 78rem); padding-top: 2.1rem; }
       .question-layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-      .question-visual .chart-scroll svg { min-width: 840px; }
+      .question-visual .chart-scroll svg { min-width: 0; }
       .panel { border-radius: 1.15rem; }
     }
   </style>
@@ -450,7 +540,8 @@
             </tbody>
           </table>
         </div>
-        <h3>Monthly sales</h3>
+        <h3>Monthly sales under selected filters</h3>
+        <p class="chart-axis-labels">Month · <span class="axis-x">Sales count →</span></p>
         <div class="chart" id="explore-chart" role="img" aria-label="Monthly sale counts for the selected Explore filters"></div>
         <h3>Filtered sales</h3>
         <div class="table-wrap">
@@ -460,7 +551,7 @@
               <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort-key="listingId" data-sort-label="Listing ID">Listing ID</button></th>
               <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort-key="city" data-sort-label="City">City</button></th>
               <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort-key="campus" data-sort-label="Campus area">Campus area</button></th>
-              <th scope="col" aria-sort="descending"><button class="sort-button" type="button" data-sort-key="saleDate" data-sort-label="Sale date">Sale date ↓</button></th>
+              <th scope="col" aria-sort="descending"><button class="sort-button" type="button" data-sort-key="saleDate" data-sort-label="Sale date">Sale date</button></th>
               <th scope="col" class="numeric" aria-sort="none"><button class="sort-button" type="button" data-sort-key="price" data-sort-label="Sale price">Sale price</button></th>
               <th scope="col" class="numeric" aria-sort="none"><button class="sort-button" type="button" data-sort-key="beds" data-sort-label="Bedrooms">Bedrooms</button></th>
               <th scope="col" class="numeric" aria-sort="none"><button class="sort-button" type="button" data-sort-key="miles" data-sort-label="Miles to campus">Miles to campus</button></th>
@@ -543,32 +634,63 @@
       }
       return groups;
     }
+    function formatAxisValue(container, value) {
+      const formatters = {
+        'q1-chart': formatPrice, 'q2-chart': formatPrice, 'q7-chart': formatPrice,
+        'q5-chart': value => `${oneDecimal.format(value)} days`, 'q8-chart': value => `${oneDecimal.format(value)} days`,
+        'q6-chart': value => `${oneDecimal.format(value)}%`, 'q10-chart': value => `${oneDecimal.format(value)} mi`
+      };
+      const formatter = formatters[container.id] || (number => Math.round(number).toLocaleString('en-US'));
+      return formatter(value);
+    }
+    function updateBarAxis(container, max) {
+      let axis = container.querySelector('.bar-axis');
+      if (!axis) {
+        axis = document.createElement('div'); axis.className = 'bar-axis'; axis.setAttribute('aria-hidden', 'true');
+        const first = document.createElement('span');
+        const scale = document.createElement('span'); scale.className = 'bar-axis-scale';
+        const start = document.createElement('span'); start.className = 'bar-axis-end'; start.textContent = '0';
+        const end = document.createElement('span'); end.className = 'bar-axis-end';
+        scale.append(start, end);
+        const last = document.createElement('span');
+        axis.append(first, scale, last);
+      }
+      const values = [...container.querySelectorAll('.bar-row .price')];
+      const hasNoResults = values.length > 0 && values.every(value => value.textContent === 'No sales');
+      axis.querySelector('.bar-axis-end:last-child').textContent = hasNoResults ? 'No matching sales' : formatAxisValue(container, max);
+      container.append(axis);
+    }
     function makeRow(container, label, values, max, options = {}) {
       const line = document.createElement('div');
-      line.className = `bar-row${options.paired ? ' paired' : ''}`;
+      const highlight = options.highlight || '';
+      line.className = `bar-row${options.paired ? ' paired' : ''}${highlight ? ` highlight-row highlight-${highlight === true ? 'violet' : highlight}` : ''}`;
       const place = document.createElement('span'); place.className = 'place'; place.textContent = label; line.append(place);
       const tracks = document.createElement('span'); tracks.className = 'tracks'; tracks.setAttribute('aria-hidden', 'true');
       for (const item of values) {
         const track = document.createElement('span'); track.className = 'track';
-        const bar = document.createElement('span'); bar.className = `bar${item.kind === 'mean' ? ' mean' : ''}`;
+        const bar = document.createElement('span'); bar.className = `bar${item.kind === 'mean' ? ' mean' : ''}${highlight ? ' highlight' : ''}`;
         bar.style.width = `${item.value / max * 100}%`; track.append(bar); tracks.append(track);
       }
       line.append(tracks);
       const price = document.createElement('span'); price.className = 'price'; price.textContent = options.paired ? `${formatPrice(values[1].value)} / ${formatPrice(values[0].value)}` : formatPrice(values[0].value);
       line.append(price);
-      line.setAttribute('aria-label', options.paired ? `${label}: mean ${formatPrice(values[1].value)}, median ${formatPrice(values[0].value)}` : `${label}: ${formatPrice(values[0].value)}`);
+      const tooltip = options.paired ? `${label}: mean ${formatPrice(values[1].value)}, median ${formatPrice(values[0].value)}` : `${label}: ${formatPrice(values[0].value)}`;
+      line.setAttribute('aria-label', tooltip); line.dataset.tooltip = tooltip; line.tabIndex = 0;
       container.append(line);
+      updateBarAxis(container, max);
     }
     function addCells(tr, values, numericIndexes = []) {
       values.forEach((value, index) => { const td = document.createElement('td'); td.textContent = value; if (numericIndexes.includes(index)) td.className = 'numeric'; tr.append(td); });
     }
-    function makeMeasureRow(container, label, value, max, formatted, ariaLabel) {
-      const line = document.createElement('div'); line.className = 'bar-row';
+    function makeMeasureRow(container, label, value, max, formatted, ariaLabel, options = {}) {
+      const highlight = options.highlight || '';
+      const line = document.createElement('div'); line.className = `bar-row${highlight ? ` highlight-row highlight-${highlight === true ? 'violet' : highlight}` : ''}`;
       const place = document.createElement('span'); place.className = 'place'; place.textContent = label;
       const track = document.createElement('span'); track.className = 'track'; track.setAttribute('aria-hidden', 'true');
-      const bar = document.createElement('span'); bar.className = 'bar'; bar.style.width = `${value / max * 100}%`; track.append(bar);
+      const bar = document.createElement('span'); bar.className = `bar${highlight ? ' highlight' : ''}`; bar.style.width = `${value / max * 100}%`; track.append(bar);
       const number = document.createElement('span'); number.className = 'price'; number.textContent = formatted;
-      line.append(place, track, number); line.setAttribute('aria-label', ariaLabel); line.title = ariaLabel; container.append(line);
+      line.append(place, track, number); line.setAttribute('aria-label', ariaLabel); line.dataset.tooltip = ariaLabel; line.tabIndex = 0; container.append(line);
+      updateBarAxis(container, max);
     }
     const svgNS = 'http://www.w3.org/2000/svg';
     function svgElement(name, attrs = {}, text = '') {
@@ -577,14 +699,34 @@
       if (text) element.textContent = text;
       return element;
     }
+    function attachStyledSvgTooltips(wrapper) {
+      if (wrapper.dataset.styledTooltips === 'true') return;
+      wrapper.dataset.styledTooltips = 'true';
+      const tooltip = document.createElement('div'); tooltip.className = 'chart-tooltip'; tooltip.hidden = true; tooltip.setAttribute('aria-hidden', 'true'); document.body.append(tooltip);
+      let active = null;
+      function position(x, y) {
+        const box = tooltip.getBoundingClientRect();
+        tooltip.style.left = `${Math.max(8, Math.min(window.innerWidth - box.width - 8, x + 14))}px`;
+        tooltip.style.top = `${Math.max(8, Math.min(window.innerHeight - box.height - 8, y + 14))}px`;
+      }
+      function show(target, x, y) {
+        if (!target?.dataset.tooltip) return;
+        active = target; tooltip.textContent = target.dataset.tooltip; tooltip.hidden = false; position(x, y);
+      }
+      wrapper.addEventListener('pointerover', event => { const target = event.target.closest('[data-tooltip]'); if (target) show(target, event.clientX, event.clientY); });
+      wrapper.addEventListener('pointermove', event => { if (active) position(event.clientX, event.clientY); });
+      wrapper.addEventListener('pointerout', event => { if (active && !active.contains(event.relatedTarget)) { tooltip.hidden = true; active = null; } });
+      wrapper.addEventListener('focusin', event => { const target = event.target.closest('[data-tooltip]'); if (target) { const box = target.getBoundingClientRect(); show(target, box.left + box.width / 2, box.top + box.height / 2); } });
+      wrapper.addEventListener('focusout', event => { if (active && !active.contains(event.relatedTarget)) { tooltip.hidden = true; active = null; } });
+    }
     function renderRankSlope(rows) {
-      const width = 1480, top = 58, rowGap = 31, height = top + rows.length * rowGap + 12;
-      const leftX = 500, rightX = 960;
+      const width = 820, top = 58, rowGap = 31, height = top + rows.length * rowGap + 12;
+      const leftX = 300, rightX = 570;
       const svg = svgElement('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-labelledby': 'q3-svg-title q3-svg-desc' });
       svg.append(svgElement('title', { id: 'q3-svg-title' }, 'City mean-price ranks with all rows and valid prices'));
-      svg.append(svgElement('desc', { id: 'q3-svg-desc' }, "A slopegraph connects each city's rank using all sale prices to its rank using only prices from ten thousand to five million dollars. Labels show both rank and mean sale price. Orange lines indicate rank changes."));
-      svg.append(svgElement('text', { x: 8, y: 24, class: 'chart-heading' }, 'ALL ROWS · RANK AND MEAN'));
-      svg.append(svgElement('text', { x: 1005, y: 24, class: 'chart-heading' }, 'VALID PRICES · RANK AND MEAN'));
+      svg.append(svgElement('desc', { id: 'q3-svg-desc' }, "A slopegraph compares each city's mean-price rank using all rows with its rank using valid prices. City and rank labels are visible; hover or focus a point to inspect its mean sale price. Rose lines mark cities whose ranks change."));
+      svg.append(svgElement('text', { x: leftX - 40, y: 24, 'text-anchor': 'middle', class: 'chart-heading' }, 'ALL ROWS · RANK'));
+      svg.append(svgElement('text', { x: rightX + 40, y: 24, 'text-anchor': 'middle', class: 'chart-heading' }, 'VALID PRICES · RANK'));
       for (let i = 0; i < rows.length; i++) {
         const item = rows[i];
         const y1 = top + (item.allRank - 1) * rowGap;
@@ -597,24 +739,29 @@
         const y2 = top + (item.validRank - 1) * rowGap;
         const changed = item.allRank !== item.validRank;
         const type = `chart-label${changed ? ' changed' : ''}`;
-        svg.append(svgElement('circle', { cx: leftX, cy: y1, r: changed ? 4.2 : 3, class: `rank-dot${changed ? ' changed' : ''}` }));
-        svg.append(svgElement('circle', { cx: rightX, cy: y2, r: changed ? 4.2 : 3, class: `rank-dot${changed ? ' changed' : ''}` }));
-        svg.append(svgElement('text', { x: 8, y: y1 + 4, class: type }, `${item.allRank} · ${item.label} · ${formatExact(item.allMean)}`));
-        svg.append(svgElement('text', { x: 1005, y: y2 + 4, class: type }, `${item.validRank} · ${item.label} · ${formatExact(item.validMean)}`));
+        const allPoint = svgElement('circle', { cx: leftX, cy: y1, r: changed ? 4.2 : 3, class: `rank-dot data-point${changed ? ' changed' : ''}`, tabindex: 0, 'data-tooltip': `${item.label} · all rows: rank ${item.allRank}, mean ${formatExact(item.allMean)}` });
+        const validPoint = svgElement('circle', { cx: rightX, cy: y2, r: changed ? 4.2 : 3, class: `rank-dot data-point${changed ? ' changed' : ''}`, tabindex: 0, 'data-tooltip': `${item.label} · valid prices: rank ${item.validRank}, mean ${formatExact(item.validMean)}` });
+        svg.append(allPoint, validPoint);
+        svg.append(svgElement('text', { x: 8, y: y1 + 4, class: type }, item.label));
+        svg.append(svgElement('text', { x: leftX - 13, y: y1 + 4, 'text-anchor': 'end', class: type }, String(item.allRank)));
+        svg.append(svgElement('text', { x: rightX + 13, y: y2 + 4, class: type }, String(item.validRank)));
       }
       const wrapper = document.querySelector('#q3-chart-wrap');
       wrapper.replaceChildren(svg);
+      attachStyledSvgTooltips(wrapper);
     }
     function renderCampusDotPlot(rows) {
-      const width = 1260, plotStart = 470, plotEnd = 1040, min = -6, max = 9;
+      const width = 760, plotStart = 290, plotEnd = 690;
+      const minChange = Math.min(0, ...rows.map(row => row.change)), maxChange = Math.max(0, ...rows.map(row => row.change));
+      const min = Math.floor(minChange / 5) * 5 - (minChange === 0 ? 5 : 0), max = Math.ceil(maxChange / 5) * 5 + (maxChange === 0 ? 5 : 0);
       const zeroX = plotStart + (0 - min) / (max - min) * (plotEnd - plotStart);
       const top = 62, rowGap = 42, height = top + rows.length * rowGap + 40;
       const svg = svgElement('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-labelledby': 'q4-svg-title q4-svg-desc' });
       svg.append(svgElement('title', { id: 'q4-svg-title' }, 'Percent change in median sale prices by campus area from 2024 to 2025'));
-      svg.append(svgElement('desc', { id: 'q4-svg-desc' }, 'A diverging dot plot. Positive changes are green to the right of zero; decreases are orange to the left. Each campus area has a labeled percentage.'));
+      svg.append(svgElement('desc', { id: 'q4-svg-desc' }, 'A diverging dot plot. The largest increase is highlighted violet; areas with decreases are rose pink to the left of zero. Other results use muted pastel colors. Each campus area has a labeled percentage.'));
       svg.append(svgElement('text', { x: 8, y: 25, class: 'chart-heading' }, 'CAMPUS AREA'));
       svg.append(svgElement('text', { x: plotStart, y: 25, class: 'chart-heading' }, 'PERCENT CHANGE IN MEDIAN SALE PRICE'));
-      for (const tick of [-5, 0, 5]) {
+      for (let tick = Math.ceil(min / 5) * 5; tick <= max; tick += 5) {
         const x = plotStart + (tick - min) / (max - min) * (plotEnd - plotStart);
         svg.append(svgElement('line', { x1: x, y1: top - 18, x2: x, y2: top + rows.length * rowGap - 9, class: 'gridline', stroke: tick === 0 ? '#87938e' : undefined, 'stroke-width': tick === 0 ? 2 : 1 }));
         svg.append(svgElement('text', { x, y: height - 7, 'text-anchor': 'middle', class: 'chart-small' }, `${tick}%`));
@@ -622,14 +769,24 @@
       rows.forEach((item, index) => {
         const y = top + index * rowGap;
         const x = plotStart + (item.change - min) / (max - min) * (plotEnd - plotStart);
-        const negative = item.change < 0;
-        const signClass = negative ? ' negative' : '';
-        svg.append(svgElement('text', { x: 8, y: y + 4, class: 'chart-label' }, item.university));
+        const negative = item.change < 0, leader = Boolean(item.isLeader);
+        const signClass = `${negative ? ' negative' : ''}${leader ? ' leader' : ''}`;
+        const label = svgElement('text', { x: 8, y: y + 4, class: `chart-label${negative ? ' negative' : ''}${leader ? ' leader' : ''}` });
+        const words = item.university.split(' '), labelLines = [];
+        let line = '';
+        words.forEach(word => { const next = line ? `${line} ${word}` : word; if (next.length > 34 && line) { labelLines.push(line); line = word; } else line = next; });
+        if (line) labelLines.push(line);
+        labelLines.forEach((text, lineIndex) => label.append(svgElement('tspan', { x: 8, dy: lineIndex === 0 ? -((labelLines.length - 1) * 7) : 14 }, lineIndex < labelLines.length - 1 ? `${text}\u00a0` : text)));
+        svg.append(label);
         svg.append(svgElement('line', { x1: zeroX, y1: y, x2: x, y2: y, class: `change-line${signClass}` }));
-        svg.append(svgElement('circle', { cx: x, cy: y, r: 5, class: `change-dot${signClass}` }));
-        svg.append(svgElement('text', { x: x + (negative ? -11 : 11), y: y + 4, 'text-anchor': negative ? 'end' : 'start', class: 'chart-label' }, `${item.change > 0 ? '+' : ''}${percentExact.format(item.change)}%`));
+        const circle = svgElement('circle', { cx: x, cy: y, r: 5, class: `change-dot data-point${signClass}`, tabindex: 0, 'aria-label': `${item.university}: ${percentExact.format(item.change)} percent change`, 'data-tooltip': `${item.university}: ${formatPrice(item.median2024)} in 2024 to ${formatPrice(item.median2025)} in 2025 · ${percentExact.format(item.change)}%` });
+        circle.append(svgElement('title', {}, `${item.university}: ${formatPrice(item.median2024)} in 2024 to ${formatPrice(item.median2025)} in 2025 · ${percentExact.format(item.change)}%`)); svg.append(circle);
+        const labelX = Math.min(plotEnd - 8, Math.max(plotStart + 8, x + (negative ? -11 : 11)));
+        const anchor = labelX === plotStart + 8 ? 'start' : labelX === plotEnd - 8 ? 'end' : (negative ? 'end' : 'start');
+        svg.append(svgElement('text', { x: labelX, y: y + 4, 'text-anchor': anchor, class: `chart-label${leader ? ' leader' : ''}${negative ? ' negative' : ''}` }, `${item.change > 0 ? '+' : ''}${percentExact.format(item.change)}%`));
       });
       document.querySelector('#q4-chart-wrap').replaceChildren(svg);
+      attachStyledSvgTooltips(document.querySelector('#q4-chart-wrap'));
     }
     const percentExact = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     function groupCities(records) {
@@ -652,9 +809,9 @@
       document.querySelector('#q1-note').textContent = `${q1.length} cities · ${q1.reduce((sum, city) => sum + city.valid.length, 0).toLocaleString('en-US')} sales priced $10,000–$5,000,000`;
       const chart = document.querySelector('#q1-chart'), tbody = document.querySelector('#q1-results');
       const max = Math.max(...q1.map(city => city.medianValid));
+      [...q1].reverse().forEach(city => makeRow(chart, city.label, [{ value: city.medianValid }], max, { highlight: city.medianValid === winner.medianValid ? 'violet' : '' }));
       q1.forEach(city => {
-        makeRow(chart, city.label, [{ value: city.medianValid }], max);
-        const tr = document.createElement('tr'); if (city === winner) tr.className = 'highlight';
+        const tr = document.createElement('tr'); if (city.medianValid === winner.medianValid) tr.className = 'highlight';
         addCells(tr, [city.label, city.valid.length.toLocaleString('en-US'), formatPrice(city.medianValid)], [1, 2]); tbody.append(tr);
       });
     }
@@ -673,9 +830,9 @@
       document.querySelector('#q2-answer').after(explanation);
       const chart = document.querySelector('#q2-chart'), tbody = document.querySelector('#q2-results');
       const max = Math.max(...q2.map(city => city.mean));
-      q2.slice().reverse().forEach(city => makeRow(chart, city.label, [{ value: city.median }, { value: city.mean, kind: 'mean' }], max, { paired: true }));
+      q2.forEach(city => makeRow(chart, city.label, [{ value: city.median }, { value: city.mean, kind: 'mean' }], max, { paired: true, highlight: city.premium === q2[0].premium ? 'violet' : '' }));
       q2.forEach(city => {
-        const tr = document.createElement('tr'); if (city === gapLeader) tr.className = 'highlight';
+        const tr = document.createElement('tr'); if (city.premium === gapLeader.premium) tr.className = 'highlight';
         addCells(tr, [city.label, city.all.length.toLocaleString('en-US'), formatPrice(city.mean), formatPrice(city.median), `${percent.format(city.premium)}%`], [1, 2, 3, 4]); tbody.append(tr);
       });
     }
@@ -747,10 +904,10 @@
       const tieText = changeTies.length ? ` Tied percent changes: ${changeTies.map(group => `${percentExact.format(group[0].change)}% for ${group.map(area => area.university).join(', ')}`).join('; ')}.` : ' No campus areas tied on percent change.';
       document.querySelector('#q4-answer').textContent = `${increaseText} ${decreaseText}${tieText}`;
       document.querySelector('#q4-note').textContent = `${q4.length} campus areas · ${q4.reduce((sum, area) => sum + area['2024'].length, 0).toLocaleString('en-US')} valid 2024 sales · ${q4.reduce((sum, area) => sum + area['2025'].length, 0).toLocaleString('en-US')} valid 2025 sales`;
-      renderCampusDotPlot(q4);
+      renderCampusDotPlot(q4.map(area => ({ ...area, isLeader: leaders.includes(area) })));
       const tbody = document.querySelector('#q4-results');
       q4.forEach(area => {
-        const tr = document.createElement('tr'); if (leaders.includes(area)) tr.className = 'highlight';
+        const tr = document.createElement('tr'); if (leaders.includes(area) || area.changeNumerator < 0) tr.className = 'highlight';
         addCells(tr, [area.university, area['2024'].length.toLocaleString('en-US'), formatExact(area.median2024), area['2025'].length.toLocaleString('en-US'), formatExact(area.median2025), `${area.change > 0 ? '+' : ''}${percentExact.format(area.change)}%`], [1, 2, 3, 4, 5]); tbody.append(tr);
       });
     }
@@ -777,8 +934,9 @@
       document.querySelector('#q5-note').textContent = `${q5.length} campus areas · ${q5.reduce((sum, area) => sum + area.count, 0).toLocaleString('en-US')} valid-price sales with both dates`;
       const chart = document.querySelector('#q5-chart'), tbody = document.querySelector('#q5-results');
       const max = Math.max(...q5.map(area => area.medianDays));
-      q5.forEach(area => {
-        makeMeasureRow(chart, area.university, area.medianDays, max, `${oneDecimal.format(area.medianDays)} days`, `${area.university}: median ${oneDecimal.format(area.medianDays)} days from ${area.count.toLocaleString('en-US')} eligible sales`);
+      q5.slice().reverse().forEach(area => {
+        const highlight = slowestGroup.includes(area) ? 'violet' : fastestGroup.includes(area) ? 'rose' : '';
+        makeMeasureRow(chart, area.university, area.medianDays, max, `${oneDecimal.format(area.medianDays)} days`, `${area.university}: median ${oneDecimal.format(area.medianDays)} days from ${area.count.toLocaleString('en-US')} eligible sales`, { highlight });
         const tr = document.createElement('tr'); if (fastestGroup.includes(area) || slowestGroup.includes(area)) tr.className = 'highlight';
         addCells(tr, [area.university, area.count.toLocaleString('en-US'), oneDecimal.format(area.medianDays)], [1, 2]); tbody.append(tr);
       });
@@ -795,10 +953,10 @@
         area.saleTotal += salePrice;
         area.count++;
       }
-      const q6 = [...areas.values()].map(area => ({ ...area, burden: area.taxCents / area.saleTotal })).sort((a, b) => compareRatiosDescending(b.taxCents, b.saleTotal, a.taxCents, a.saleTotal) || a.university.localeCompare(b.university));
+      const q6 = [...areas.values()].map(area => ({ ...area, burden: area.taxCents / area.saleTotal })).sort((a, b) => compareRatiosDescending(a.taxCents, a.saleTotal, b.taxCents, b.saleTotal) || a.university.localeCompare(b.university));
       const sameBurden = (a, b) => BigInt(a.taxCents) * BigInt(b.saleTotal) === BigInt(b.taxCents) * BigInt(a.saleTotal);
       const tieGroups = collectTieGroups(q6, sameBurden);
-      const lowest = q6[0], highest = q6.at(-1);
+      const highest = q6[0], lowest = q6.at(-1);
       const lowestGroup = q6.filter(area => sameBurden(area, lowest));
       const highestGroup = q6.filter(area => sameBurden(area, highest));
       const describe = area => `${area.university} (${oneDecimal.format(area.burden)}%; tax ${moneyOneDecimal.format(area.taxCents / 100)} of ${moneyOneDecimal.format(area.saleTotal)})`;
@@ -808,7 +966,8 @@
       const chart = document.querySelector('#q6-chart'), tbody = document.querySelector('#q6-results');
       const max = Math.max(...q6.map(area => area.burden));
       q6.forEach(area => {
-        makeMeasureRow(chart, area.university, area.burden, max, `${oneDecimal.format(area.burden)}%`, `${area.university}: tax burden ${oneDecimal.format(area.burden)} percent`);
+        const highlight = highestGroup.includes(area) ? 'violet' : lowestGroup.includes(area) ? 'rose' : '';
+        makeMeasureRow(chart, area.university, area.burden, max, `${oneDecimal.format(area.burden)}%`, `${area.university}: tax burden ${oneDecimal.format(area.burden)} percent`, { highlight });
         const tr = document.createElement('tr'); if (lowestGroup.includes(area) || highestGroup.includes(area)) tr.className = 'highlight';
         addCells(tr, [area.university, area.count.toLocaleString('en-US'), moneyOneDecimal.format(area.taxCents / 100), moneyOneDecimal.format(area.saleTotal), `${oneDecimal.format(area.burden)}%`], [1, 2, 3, 4]); tbody.append(tr);
       });
@@ -855,9 +1014,17 @@
           document.querySelector('#q7-answer').textContent = `Lowest median for exactly ${beds} bedrooms: ${lowest.map(city => `${city.label} (${formatPrice(city.median)}, n = ${city.count.toLocaleString('en-US')})`).join('; ')}.${tieText}`;
         }
         const max = Math.max(1, ...withSales.map(city => city.median || 0));
+        const chartResults = results.slice().sort((a, b) => {
+          if (a.median === null) return b.median === null ? a.label.localeCompare(b.label) : 1;
+          if (b.median === null) return -1;
+          return b.median - a.median || a.label.localeCompare(b.label);
+        });
+        chartResults.forEach(city => {
+          const formatted = city.median === null ? 'No sales' : formatPrice(city.median);
+          makeMeasureRow(chart, city.label, city.median || 0, max, formatted, city.median === null ? `${city.label}: no eligible sales at ${beds} bedrooms` : `${city.label}: median ${formatted} from ${city.count.toLocaleString('en-US')} sales`, { highlight: city.median !== null && city.median === withSales[0]?.median ? 'violet' : '' });
+        });
         results.forEach(city => {
           const formatted = city.median === null ? 'No sales' : formatPrice(city.median);
-          makeMeasureRow(chart, city.label, city.median || 0, max, formatted, city.median === null ? `${city.label}: no eligible sales at ${beds} bedrooms` : `${city.label}: median ${formatted} from ${city.count.toLocaleString('en-US')} sales`);
           const tr = document.createElement('tr'); if (city.count && city.median === withSales[0].median) tr.className = 'highlight';
           addCells(tr, [city.label, city.count.toLocaleString('en-US'), formatted], [1, 2]); tbody.append(tr);
         });
@@ -913,9 +1080,17 @@
           document.querySelector('#q8-answer').textContent = `Shortest median days on market in ${scopeText}: ${shortest.map(city => `${city.label} (${oneDecimal.format(city.median)} days, n = ${city.count.toLocaleString('en-US')})`).join('; ')}.${tieText}`;
         }
         const max = Math.max(1, ...withSales.map(city => city.median || 0));
+        const chartResults = results.slice().sort((a, b) => {
+          if (a.median === null) return b.median === null ? a.label.localeCompare(b.label) : 1;
+          if (b.median === null) return -1;
+          return b.median - a.median || a.label.localeCompare(b.label);
+        });
+        chartResults.forEach(city => {
+          const formatted = city.median === null ? 'No sales' : `${oneDecimal.format(city.median)} days`;
+          makeMeasureRow(chart, city.label, city.median || 0, max, formatted, city.median === null ? `${city.label}: no sales in the effective price range` : `${city.label}: median ${formatted} from ${city.count.toLocaleString('en-US')} sales`, { highlight: city.median !== null && city.median === withSales[0]?.median ? 'violet' : '' });
+        });
         results.forEach(city => {
           const formatted = city.median === null ? 'No sales' : `${oneDecimal.format(city.median)} days`;
-          makeMeasureRow(chart, city.label, city.median || 0, max, formatted, city.median === null ? `${city.label}: no sales in the effective price range` : `${city.label}: median ${formatted} from ${city.count.toLocaleString('en-US')} sales`);
           const tr = document.createElement('tr'); if (city.count && city.median === withSales[0]?.median) tr.className = 'highlight';
           addCells(tr, [city.label, city.count.toLocaleString('en-US'), formatted], [1, 2]); tbody.append(tr);
         });
@@ -956,7 +1131,7 @@
         document.querySelector('#q9-note').textContent = `${city} · ${year} · all recorded prices included · ${total.toLocaleString('en-US')} sales`;
         const chart = document.querySelector('#q9-chart'); chart.replaceChildren();
         const max = Math.max(1, peak);
-        monthNames.forEach((month, index) => makeMeasureRow(chart, month, monthCounts[index], max, monthCounts[index].toLocaleString('en-US'), `${month} ${year}: ${monthCounts[index].toLocaleString('en-US')} sales`));
+        monthNames.forEach((month, index) => makeMeasureRow(chart, month, monthCounts[index], max, monthCounts[index].toLocaleString('en-US'), `${month} ${year}: ${monthCounts[index].toLocaleString('en-US')} sales`, { highlight: total > 0 && monthCounts[index] === peak ? 'violet' : '' }));
       }
       citySelect.addEventListener('change', update);
       yearSelect.addEventListener('change', update);
@@ -993,7 +1168,7 @@
         document.querySelector('#q10-note').textContent = `${area} · maximum budget ${budgetText} inclusive · at least ${minBeds} bedrooms · valid-price scope $10,000–$5,000,000`;
         document.querySelector('#q10-answer').textContent = distanceMedian === null ? `No sales meet the conditions for ${area} (maximum budget ${budgetText}, at least ${minBeds} bedrooms).` : `For ${area}, the median distance to campus is ${oneDecimal.format(distanceMedian)} miles across ${eligible.length.toLocaleString('en-US')} sales meeting the conditions.`;
         const formatted = distanceMedian === null ? 'No sales' : `${oneDecimal.format(distanceMedian)} miles`;
-        makeMeasureRow(chart, 'Median miles to campus', distanceMedian || 0, Math.max(1, maxDistance), formatted, distanceMedian === null ? `${area}: no eligible sales` : `${area}: median ${formatted} from ${eligible.length.toLocaleString('en-US')} eligible sales`);
+        makeMeasureRow(chart, 'Median miles to campus', distanceMedian || 0, Math.max(1, maxDistance), formatted, distanceMedian === null ? `${area}: no eligible sales` : `${area}: median ${formatted} from ${eligible.length.toLocaleString('en-US')} eligible sales`, { highlight: distanceMedian === null ? '' : 'violet' });
         const tr = document.createElement('tr'); if (eligible.length) tr.className = 'highlight';
         addCells(tr, [area, eligible.length.toLocaleString('en-US'), formatted], [1, 2]); tbody.append(tr);
       }
@@ -1107,24 +1282,26 @@
         }
       }
 
-      const svg = svgElement('svg', { viewBox: '0 0 960 520', role: 'group', 'aria-labelledby': 'explore-map-title explore-map-desc' });
+      const svg = svgElement('svg', { viewBox: '0 0 960 560', role: 'group', 'aria-labelledby': 'explore-map-title explore-map-desc' });
       svg.append(svgElement('title', { id: 'explore-map-title' }, 'College-town cities on a map of the contiguous United States'));
       svg.append(svgElement('desc', { id: 'explore-map-desc' }, 'Clickable city markers use each city’s median latitude and longitude from all source sales. Select a marker to filter the summary and monthly chart by that city.'));
       const project = (lon, lat) => ({ x: 44 + (lon + 125) / 59 * 870, y: 22 + (50 - lat) / 26 * 465 });
       for (let lon = -120; lon <= -70; lon += 10) {
         const a = project(lon, 24), b = project(lon, 50);
-        svg.append(svgElement('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#e2e8e2', 'stroke-width': 1 }));
+        svg.append(svgElement('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#dce9f1', 'stroke-width': 1 }));
         svg.append(svgElement('text', { x: a.x, y: 508, 'text-anchor': 'middle', class: 'map-grid-label' }, `${Math.abs(lon)}°W`));
       }
       for (let lat = 25; lat <= 50; lat += 5) {
         const a = project(-125, lat), b = project(-66, lat);
-        svg.append(svgElement('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#e2e8e2', 'stroke-width': 1 }));
+        svg.append(svgElement('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#dce9f1', 'stroke-width': 1 }));
         svg.append(svgElement('text', { x: 4, y: a.y + 4, class: 'map-grid-label' }, `${lat}°N`));
       }
       const outline = [[-124.7,48.5],[-123,46],[-124,42],[-120,39],[-119,36],[-117,34],[-116,32.5],[-114.7,32.7],[-111,31.3],[-109,31.3],[-106.5,31.8],[-103,29.8],[-100,29],[-97.2,25.8],[-96,28.5],[-93.7,29.5],[-90,29],[-88,30.3],[-86,30.3],[-85,30.1],[-82.5,27],[-80.6,25],[-80.2,28],[-81,30.5],[-80,32],[-78.5,34.5],[-76,35],[-75,37],[-74,40],[-72,41.5],[-70,43],[-69,45],[-71.5,45],[-73,45],[-74.5,44.8],[-75.5,43],[-77,43],[-79,43],[-80.5,42],[-82.5,41.7],[-84.7,46],[-89,47],[-90,46],[-92,46.5],[-95,49],[-100,49],[-106,49],[-111,49],[-117,49],[-120,49],[-124.7,48.5]];
       const outlinePath = outline.map(([lon, lat], index) => { const point = project(lon, lat); return `${index ? 'L' : 'M'}${point.x},${point.y}`; }).join(' ') + ' Z';
-      svg.append(svgElement('path', { d: outlinePath, fill: '#edf1eb', 'fill-opacity': 0.58, stroke: '#98a79f', 'stroke-width': 1.5 }));
-      const labelOffsets = { 'Davis, CA': [-50,-11], 'Madison, WI': [-49,-10], 'Middleton, WI': [8,14], 'Champaign, IL': [-69,-10], 'Urbana, IL': [8,-10], 'Savoy, IL': [8,19], 'Lafayette, IN': [-61,-9], 'West Lafayette, IN': [8,16], 'Chapel Hill, NC': [-76,-10], 'Carrboro, NC': [8,-9], 'Pittsboro, NC': [8,16], 'Gainesville, FL': [-57,-9], 'Newberry, FL': [8,15] };
+      svg.append(svgElement('path', { d: outlinePath, fill: '#f2eaf7', 'fill-opacity': 0.74, stroke: '#b8a8c4', 'stroke-width': 1.5 }));
+      svg.append(svgElement('text', { x: 480, y: 540, 'text-anchor': 'middle', class: 'map-axis-title' }, 'LONGITUDE'));
+      svg.append(svgElement('text', { x: 16, y: 270, transform: 'rotate(-90 16 270)', 'text-anchor': 'middle', class: 'map-axis-title' }, 'LATITUDE'));
+      const labelOffsets = { 'Davis, CA': [-50,-11], 'Madison, WI': [-49,-10], 'Middleton, WI': [8,-35], 'Champaign, IL': [-125,-10], 'Urbana, IL': [80,-11], 'Savoy, IL': [8,36], 'Lafayette, IN': [12,-9], 'West Lafayette, IN': [24,65], 'Chapel Hill, NC': [-195,-10], 'Carrboro, NC': [8,-9], 'Pittsboro, NC': [8,16], 'Gainesville, FL': [-57,-9], 'Newberry, FL': [8,28] };
       const markers = new Map();
       const leaderLines = svgElement('g', { 'aria-hidden': 'true', 'pointer-events': 'none' });
       const pointsLayer = svgElement('g');
@@ -1135,8 +1312,8 @@
         const [offsetX, offsetY] = candidateOffsets.find(([dx, dy]) => displayPoints.every(other => Math.hypot(point.x + dx - other.x, point.y + dy - other.y) >= 15)) || [0, 0];
         const displayPoint = { x: point.x + offsetX, y: point.y + offsetY }, group = svgElement('g', { class: 'map-city-group' });
         displayPoints.push(displayPoint);
-        if (offsetX || offsetY) leaderLines.append(svgElement('line', { x1: point.x, y1: point.y, x2: displayPoint.x, y2: displayPoint.y, stroke: '#586b70', 'stroke-width': 1 }));
-        const marker = svgElement('circle', { cx: displayPoint.x, cy: displayPoint.y, r: 6, class: 'map-city', fill: '#146b62', stroke: '#fffefa', 'stroke-width': 2, tabindex: 0, role: 'button', 'aria-label': `Filter by ${location.label}`, 'aria-pressed': 'false', 'data-city': location.label });
+        if (offsetX || offsetY) leaderLines.append(svgElement('line', { x1: point.x, y1: point.y, x2: displayPoint.x, y2: displayPoint.y, stroke: '#a99ab4', 'stroke-width': 1 }));
+        const marker = svgElement('circle', { cx: displayPoint.x, cy: displayPoint.y, r: 6, class: 'map-city', fill: 'var(--map-point)', stroke: '#fffaf5', 'stroke-width': 2, tabindex: 0, role: 'button', 'aria-label': `Filter by ${location.label}`, 'aria-pressed': 'false', 'data-city': location.label, 'data-tooltip': `${location.label} · median coordinates ${location.lat.toFixed(4)}° N, ${Math.abs(location.lon).toFixed(4)}° W · select to filter` });
         marker.append(svgElement('title', {}, `${location.label} · median coordinates ${location.lat.toFixed(4)}° N, ${Math.abs(location.lon).toFixed(4)}° W · select to filter`));
         const [dx, dy] = labelOffsets[location.label] || [8, -8];
         const label = svgElement('text', { x: displayPoint.x + dx, y: displayPoint.y + dy, class: 'map-label' }, location.label);
@@ -1147,6 +1324,7 @@
       }
       svg.append(leaderLines, pointsLayer);
       document.querySelector('#explore-map').replaceChildren(svg);
+      attachStyledSvgTooltips(document.querySelector('#explore-map'));
 
       const resultsBody = document.querySelector('#explore-results-body'), pageSize = 50;
       const previousPageButton = document.querySelector('#explore-results-prev'), nextPageButton = document.querySelector('#explore-results-next');
@@ -1155,7 +1333,7 @@
         document.querySelectorAll('#explore-results-table .sort-button').forEach(button => {
           const active = button.dataset.sortKey === tableSortKey, header = button.closest('th');
           header.setAttribute('aria-sort', active ? (tableSortDirection === 1 ? 'ascending' : 'descending') : 'none');
-          button.textContent = `${button.dataset.sortLabel}${active ? (tableSortDirection === 1 ? ' ↑' : ' ↓') : ''}`;
+          button.textContent = button.dataset.sortLabel;
         });
       }
       function renderExploreTable(resetPage = false) {
@@ -1260,7 +1438,7 @@
         const selectedFeatures = { garage: featureSelects[0][1].value, basement: featureSelects[1][1].value, fireplace: featureSelects[2][1].value };
         for (const [label, marker] of markers) {
           const selected = selectedArea === `city:${label}` || (selectedArea.startsWith('campus:') && cityData.get(label).universities.has(selectedArea.slice(7)));
-          marker.setAttribute('fill', selected ? '#bd642e' : '#146b62');
+          marker.setAttribute('fill', selected ? 'var(--map-selected)' : 'var(--map-point)');
           marker.setAttribute('aria-pressed', String(selected));
         }
         const chart = document.querySelector('#explore-chart'); chart.replaceChildren();
@@ -1332,16 +1510,32 @@
         'explore-tab': () => renderExplore(records)
       };
       function prepareQuestionLayouts() {
+        const chartDetails = {
+          1: ['Median sale price by city', 'City ↓ · Median sale price (USD) →'],
+          2: ['Mean and median sale price by city', 'City ordered by mean premium ↓ · Sale price (USD) → · Median and mean'],
+          3: ['City mean-price ranks under both price scopes', 'Rank (1 = highest) · All rows compared with valid prices'],
+          4: ['Median sale-price change by campus area, 2024–2025', 'Campus area · Percent change in median sale price'],
+          5: ['Median days on market by campus area', 'Campus area ↓ · Median days on market →'],
+          6: ['Annual property tax as a share of sale price', 'Campus area ↓ · Tax burden (%) →'],
+          7: ['Median sale price by city for the selected bedroom count', 'City ↓ · Median sale price (USD) →'],
+          8: ['Median days on market by city in the selected price range', 'City ↓ · Median days on market →'],
+          9: ['Monthly sales for the selected city and year', 'Month · Sales count →'],
+          10: ['Median distance to campus under the selected conditions', 'Measure · Miles to campus →']
+        };
         for (let question = 1; question <= 10; question++) {
           const panel = document.querySelector(`#q${question}-panel`);
           const heading = panel.querySelector('h2');
           const layout = document.createElement('div'); layout.className = 'question-layout';
           const copy = document.createElement('div'); copy.className = 'question-copy';
           const visual = document.createElement('div'); visual.className = 'question-visual';
+          const chartTitle = document.createElement('h3'); chartTitle.className = 'chart-title'; chartTitle.textContent = chartDetails[question][0];
+          const axisLabels = document.createElement('p'); axisLabels.className = 'chart-axis-labels';
+          const axisSplit = chartDetails[question][1].split(' · ');
+          axisSplit.forEach((label, index) => { const span = document.createElement('span'); span.className = index === axisSplit.length - 1 ? 'axis-x' : ''; span.textContent = `${index ? '  ·  ' : ''}${label}`; axisLabels.append(span); });
           heading.after(layout); layout.append(copy, visual);
           for (const node of [panel.querySelector('.answer'), panel.querySelector('.panel-note'), panel.querySelector('.legend')]) if (node) copy.append(node);
           const chart = panel.querySelector('.chart, .chart-scroll');
-          if (chart) visual.append(chart);
+          if (chart) visual.append(chartTitle, axisLabels, chart);
         }
       }
       const navigationLinks = [...document.querySelectorAll('.question-nav a')];
