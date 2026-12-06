@@ -3,10 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="City-by-city home sale price medians and mean-to-median gaps, calculated from the college-town home sales data.">
-  <title>College-town home sales | Price report</title>
+  <meta name="description" content="A data-driven report on home prices, days on market, property taxes, and campus-area sales across college towns.">
+  <title>College-town home sales | Campus market report</title>
   <link rel="icon" href="data:,">
   <link href="assets/fonts/fonts.css" rel="stylesheet">
+  <script>
+    try { document.documentElement.dataset.theme = localStorage.getItem('campus-sales-theme') || 'light'; } catch (_) { document.documentElement.dataset.theme = 'light'; }
+  </script>
   <style>
     :root { color-scheme: light; --ink: #182b32; --muted: #586b70; --paper: #f5f4ee; --accent: #146b62; --accent-soft: #d9eae3; --orange: #bd642e; --orange-soft: #f2dfd2; --line: #d9ded8; --panel: #fffefa; }
     * { box-sizing: border-box; }
@@ -145,7 +148,6 @@
     #q4-panel, #insights-panel { --panel-accent: var(--butter); }
     #q5-panel, #explore-panel { --panel-accent: var(--pistachio); }
     #q6-panel, #q10-panel, #methods-panel { --panel-accent: var(--lavender); }
-    .report-panel[id^="q"] { scroll-margin-top: 6.25rem; }
     .question-layout { display: grid; grid-template-columns: minmax(15rem, .82fr) minmax(0, 1.4fr); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: center; margin: 1rem 0 1.25rem; }
     .question-copy, .question-visual { min-width: 0; }
     .question-copy .answer { margin: .65rem 0 1rem; }
@@ -274,12 +276,137 @@
       .question-visual .chart-scroll svg { min-width: 0; }
       .panel { border-radius: 1.15rem; }
     }
+    .masthead { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem; }
+    .masthead-copy { min-width: 0; }
+    .theme-toggle {
+      flex: 0 0 auto; display: inline-flex; align-items: center; gap: .55rem; min-height: 2.7rem; margin-top: .2rem;
+      padding: .6rem .95rem; border: 1px solid #d9c8e7; border-radius: 999px; background: #fffefd; color: #594765;
+      box-shadow: 0 3px 10px rgb(73 57 79 / 7%); font: 750 .88rem 'Nunito Variable', 'Nunito', sans-serif; cursor: pointer;
+      transition: transform .16s ease, background-color .16s ease, box-shadow .16s ease;
+    }
+    .theme-toggle:hover { transform: translateY(-1px); background: #f5effa; box-shadow: 0 5px 14px rgb(73 57 79 / 11%); }
+    .theme-toggle:focus-visible { outline: 3px solid #d8c4f0; outline-offset: 3px; }
+    .theme-toggle .theme-icon { font-size: 1rem; line-height: 1; }
+    .report-panel { scroll-margin-top: 0; }
+    code { overflow-wrap: anywhere; word-break: break-word; }
+    #status:not(.error) {
+      display: flex; align-items: center; gap: .7rem; width: fit-content; max-width: 100%; margin: .7rem 0 1.4rem;
+      padding: .75rem 1rem; border: 1px solid #e5d7ed; border-radius: .9rem; background: #fffefd;
+      color: #65546d; box-shadow: 0 4px 14px rgb(73 57 79 / 6%); font-weight: 700;
+    }
+    #status:not(.error)::before {
+      width: 1rem; height: 1rem; border: 2px solid #e7dcef; border-top-color: #8b69a4; border-radius: 50%;
+      content: ''; animation: loading-spin .9s linear infinite;
+    }
+    #status.error { padding: .8rem 1rem; border: 1px solid #e8b6cb; border-radius: .9rem; background: #fff1f6; color: #8d315d; }
+    @keyframes loading-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { #status:not(.error)::before { animation: none; border-top-color: #8b69a4; } }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    html, body { max-width: 100%; overflow-x: clip; }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --ink: #f3eaf4; --muted: #c4b5ca; --paper: #211a25; --panel: #302437; --line: #584660;
+      --accent: #c3a4dc; --accent-soft: #493751; --orange: #e0a2bb; --orange-soft: #59394c;
+      --lavender: #d4b9ed; --sky: #a8c9e0; --pink: #e9b6ca; --butter: #e8d49b; --pistachio: #b9d3bd; --cream: #211a25;
+      --chart-muted: #8098ad; --chart-highlight: #cba6ec; --chart-rose: #ed9fc0;
+      --map-point: #bda1cf; --map-selected: #d2aff0;
+    }
+    html[data-theme="dark"] body { background: var(--paper); color: var(--ink); }
+    html[data-theme="dark"] h1, html[data-theme="dark"] h2, html[data-theme="dark"] h3, html[data-theme="dark"] caption { color: var(--ink); }
+    html[data-theme="dark"] .eyebrow, html[data-theme="dark"] .question { color: #d2b7eb; }
+    html[data-theme="dark"] .intro, html[data-theme="dark"] .answer { color: #ddd1e1; }
+    html[data-theme="dark"] .answer strong { color: #e0c5fa; }
+    html[data-theme="dark"] .question-nav { border-color: #584660; background: rgb(48 36 55 / 94%); box-shadow: 0 8px 25px rgb(10 5 14 / 36%); }
+    html[data-theme="dark"] .question-tab { color: #e2d6e7; }
+    html[data-theme="dark"] .question-tab:hover, html[data-theme="dark"] .question-tab[aria-current="location"] { border-color: #8f72a4; background: #574365; color: #fff8ff; }
+    html[data-theme="dark"] .panel { border-color: #53415b; background: linear-gradient(145deg, #302437 0%, #35293c 100%); box-shadow: 0 14px 38px rgb(9 4 12 / 30%); }
+    html[data-theme="dark"] .panel-note, html[data-theme="dark"] .method, html[data-theme="dark"] .legend { color: var(--muted); }
+    html[data-theme="dark"] .place, html[data-theme="dark"] .price { color: #eee4f1; }
+    html[data-theme="dark"] .track { background: #4a3b50; }
+    html[data-theme="dark"] .bar { background: var(--chart-muted); }
+    html[data-theme="dark"] .bar.mean { background: #c58ba6; }
+    html[data-theme="dark"] .bar.highlight { background: var(--chart-highlight); }
+    html[data-theme="dark"] .bar.mean.highlight, html[data-theme="dark"] .bar-row.highlight-rose .bar.highlight { background: var(--chart-rose); }
+    html[data-theme="dark"] .bar-row:hover, html[data-theme="dark"] .bar-row:focus-visible { background: #403248; }
+    html[data-theme="dark"] .bar-row.highlight-row { background: #493653; }
+    html[data-theme="dark"] .bar-row.highlight-rose { background: #4b303f; }
+    html[data-theme="dark"] .bar-axis-scale { border-color: #65536d; color: #cbbbd2; }
+    html[data-theme="dark"] .chart-axis-labels { color: #c4b4cc; }
+    html[data-theme="dark"] .chart-axis-labels .axis-x { color: #e0c6f7; }
+    html[data-theme="dark"] .question-visual h3.chart-title { color: #e3d1ee; }
+    html[data-theme="dark"] .chart-tooltip, html[data-theme="dark"] .bar-row[data-tooltip]::after { border-color: #80658f; background: #1c1520; color: #fff9ff; box-shadow: 0 8px 24px rgb(0 0 0 / 40%); }
+    html[data-theme="dark"] .chart-scroll .rank-line { stroke: #6c5c71; }
+    html[data-theme="dark"] .chart-scroll .rank-line.changed, html[data-theme="dark"] .chart-scroll .rank-dot.changed { stroke: var(--chart-rose); fill: var(--chart-rose); }
+    html[data-theme="dark"] .chart-scroll .rank-dot, html[data-theme="dark"] .chart-scroll .change-dot { fill: #ab91bd; }
+    html[data-theme="dark"] .chart-scroll .change-line { stroke: #93809b; }
+    html[data-theme="dark"] .chart-scroll .change-line.negative, html[data-theme="dark"] .chart-scroll .change-dot.negative { stroke: var(--chart-rose); fill: var(--chart-rose); }
+    html[data-theme="dark"] .chart-scroll .change-line.leader, html[data-theme="dark"] .chart-scroll .change-dot.leader { stroke: var(--chart-highlight); fill: var(--chart-highlight); }
+    html[data-theme="dark"] .chart-scroll .chart-label.changed, html[data-theme="dark"] .chart-scroll .chart-label.negative { fill: #f0a5c4; }
+    html[data-theme="dark"] .chart-scroll .chart-label.leader { fill: #d7b4f5; }
+    html[data-theme="dark"] .chart-scroll .chart-heading, html[data-theme="dark"] .chart-scroll .chart-small { fill: #c4b5ca; }
+    html[data-theme="dark"] .chart-scroll .gridline { stroke: #55445e; }
+    html[data-theme="dark"] .table-wrap { border-color: #584660; background: #302437; box-shadow: 0 4px 14px rgb(0 0 0 / 18%); }
+    html[data-theme="dark"] table { background: #302437; }
+    html[data-theme="dark"] caption { color: #e5d8ea; }
+    html[data-theme="dark"] th, html[data-theme="dark"] td { border-bottom-color: #514057; }
+    html[data-theme="dark"] th { color: #c4b5ca; }
+    html[data-theme="dark"] tbody tr:nth-child(even) { background: #35283d; }
+    html[data-theme="dark"] tbody tr:hover { background: #44344b; }
+    html[data-theme="dark"] tbody tr.highlight td { background: #493653; color: #e6d1f7; }
+    html[data-theme="dark"] thead { background: #3c2e44; }
+    html[data-theme="dark"] .controls label { color: #e0d4e5; }
+    html[data-theme="dark"] .controls input:not([type="range"]), html[data-theme="dark"] .controls select { border-color: #66536e; background-color: #2b202f; color: #f3eaf4; }
+    html[data-theme="dark"] .controls input:hover:not([type="range"]), html[data-theme="dark"] .controls select:hover { border-color: #a68aba; background-color: #35283d; }
+    html[data-theme="dark"] .controls input:focus-visible, html[data-theme="dark"] .controls select:focus-visible { outline-color: #c6a4e4; border-color: #d2b3ef; }
+    html[data-theme="dark"] .controls input[type="range"]::-webkit-slider-runnable-track { border-color: #66536e; background: #49394e; }
+    html[data-theme="dark"] .controls input[type="range"]::-moz-range-track { border-color: #66536e; background: #49394e; }
+    html[data-theme="dark"] .controls input[type="range"]::-webkit-slider-thumb { border-color: #302437; background: #cba6ec; }
+    html[data-theme="dark"] .controls input[type="range"]::-moz-range-thumb { border-color: #302437; background: #cba6ec; }
+    html[data-theme="dark"] .table-pager button { border-color: #66536e; background: #3c2d44; color: #f0e4f4; }
+    html[data-theme="dark"] .table-pager button:hover:not(:disabled) { background: #574365; }
+    html[data-theme="dark"] .sort-button:hover { color: #e0c6f7; }
+    html[data-theme="dark"] th[aria-sort="ascending"] .sort-button::after, html[data-theme="dark"] th[aria-sort="descending"] .sort-button::after { color: #d6b3f1; }
+    html[data-theme="dark"] .explore-map { border-color: #57445f; background: linear-gradient(145deg, #2c3540, #372c3d); box-shadow: 0 7px 20px rgb(0 0 0 / 22%); }
+    html[data-theme="dark"] .explore-map .map-grid-label, html[data-theme="dark"] .explore-map .map-axis-title { fill: #d2c2d9; }
+    html[data-theme="dark"] .explore-map .map-label { fill: #f0e4f4; stroke: #29212e; }
+    html[data-theme="dark"] .explore-map .map-city { stroke: #302437; }
+    html[data-theme="dark"] .explore-map .map-city:hover, html[data-theme="dark"] .explore-map .map-city:focus-visible { fill: #ef9fc0; }
+    html[data-theme="dark"] .explore-map .map-city[aria-pressed="true"] { fill: #d2aff0; stroke: #f0ddff; }
+    html[data-theme="dark"] .explore-map .map-city-group:hover .map-label { fill: #fff8ff; }
+    html[data-theme="dark"] .theme-toggle { border-color: #66536e; background: #3c2d44; color: #f1e5f5; box-shadow: 0 3px 10px rgb(0 0 0 / 22%); }
+    html[data-theme="dark"] .theme-toggle:hover { background: #574365; }
+    html[data-theme="dark"] #status:not(.error) { border-color: #584660; background: #302437; color: #e7d9ec; box-shadow: 0 4px 14px rgb(0 0 0 / 20%); }
+    html[data-theme="dark"] #status:not(.error)::before { border-color: #695875; border-top-color: #d2b3ef; }
+    html[data-theme="dark"] #status.error { border-color: #9d5573; background: #482b3a; color: #ffd6e5; }
+    @media (max-width: 600px) {
+      .masthead { align-items: flex-start; gap: .8rem; }
+      .theme-toggle { padding: .55rem .7rem; }
+      main { width: min(100% - 1rem, 78rem); padding-top: 1.5rem; }
+      .question-nav { top: .25rem; }
+      .panel { padding: 1.05rem; }
+      .question-layout { gap: .8rem; }
+      .question-visual h3.chart-title { font-size: 1rem; }
+      .bar-axis { grid-template-columns: minmax(5.8rem, 1fr) minmax(2.8rem, 1fr) minmax(5.5rem, auto); gap: .35rem; }
+      .bar-row, .bar-row.paired { grid-template-columns: minmax(5.8rem, 1fr) minmax(2.8rem, 1fr) minmax(5.5rem, auto); gap: .35rem; }
+      .bar-axis-scale, .bar-axis-end { font-size: .66rem; }
+    }
+    @media (max-width: 370px) {
+      .masthead { flex-wrap: wrap; }
+      .theme-toggle { margin-top: 0; }
+      h1 { font-size: clamp(2.45rem, 12vw, 3rem); }
+      .panel { padding: .9rem; }
+    }
   </style>
 </head>
 <body>
   <main>
-    <p class="eyebrow">College-town home sales · 2026</p>
-    <h1>What homes sell for near campus</h1>
+    <header class="masthead">
+      <div class="masthead-copy">
+        <p class="eyebrow">College-town home sales · 2026</p>
+        <h1>What homes sell for near campus</h1>
+      </div>
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="Switch to dark mode"><span class="theme-icon" aria-hidden="true">☾</span><span id="theme-toggle-label">Dark mode</span></button>
+    </header>
     <p class="intro">Ten report questions, insights, and an interactive view of college-town home sales.</p>
     <p id="status" role="status">Loading sales data from the CSV…</p>
     <div class="report" id="report" hidden>
@@ -303,7 +430,7 @@
         <h2 id="q1-title">Which city has the highest median sale price?</h2>
         <p class="answer" id="q1-answer"></p>
         <p class="panel-note" id="q1-note"></p>
-        <div class="chart" id="q1-chart" role="img" aria-label="Median valid sale prices by city, lowest to highest"></div>
+        <div class="chart" id="q1-chart" role="img" aria-label="Median valid sale prices by city, highest to lowest"></div>
         <div class="table-wrap">
           <table>
             <caption>Median sale price in every city</caption>
@@ -319,7 +446,7 @@
         <p class="answer" id="q2-answer"></p>
         <p class="panel-note" id="q2-note"></p>
         <div class="legend" aria-label="Chart legend"><span><i class="swatch" aria-hidden="true"></i>Median</span><span><i class="swatch mean" aria-hidden="true"></i>Mean</span></div>
-        <div class="chart" id="q2-chart" role="img" aria-label="Mean and median sale prices by city, with paired bars on a common scale"></div>
+        <div class="chart" id="q2-chart" role="img" aria-label="Mean and median sale prices by city, ordered by mean premium from highest to lowest, with paired bars on a common scale"></div>
         <div class="table-wrap">
           <table>
             <caption>Mean, median and mean premium in every city</caption>
@@ -364,7 +491,7 @@
         <h2 id="q5-title">Which campus areas have the slowest and fastest sales?</h2>
         <p class="answer" id="q5-answer"></p>
         <p class="panel-note" id="q5-note"></p>
-        <div class="chart" id="q5-chart" role="img" aria-label="Median days on market by campus area, fastest to slowest"></div>
+        <div class="chart" id="q5-chart" role="img" aria-label="Median days on market by campus area, highest to lowest"></div>
         <div class="table-wrap">
           <table>
             <caption>Median days on market by campus area</caption>
@@ -379,7 +506,7 @@
         <h2 id="q6-title">Which campus areas have the highest and lowest tax burden?</h2>
         <p class="answer" id="q6-answer"></p>
         <p class="panel-note" id="q6-note"></p>
-        <div class="chart" id="q6-chart" role="img" aria-label="Annual property tax as a percent of total sale price by campus area, lowest to highest"></div>
+        <div class="chart" id="q6-chart" role="img" aria-label="Annual property tax as a percent of total sale price by campus area, highest to lowest"></div>
         <div class="table-wrap">
           <table>
             <caption>Annual property tax burden by campus area</caption>
@@ -398,7 +525,7 @@
         </div>
         <p class="answer" id="q7-answer" aria-live="polite"></p>
         <p class="panel-note" id="q7-note"></p>
-        <div class="chart" id="q7-chart" role="img" aria-label="Median valid-price sale by city for the selected bedroom count"></div>
+        <div class="chart" id="q7-chart" role="img" aria-label="Median sale price by city from highest to lowest for the selected bedroom count, using valid prices"></div>
         <div class="table-wrap">
           <table>
             <caption>Median valid-price sale and count by city</caption>
@@ -419,7 +546,7 @@
         </div>
         <p class="answer" id="q8-answer" aria-live="polite"></p>
         <p class="panel-note" id="q8-note"></p>
-        <div class="chart" id="q8-chart" role="img" aria-label="Median days on market by city in the selected inclusive price range"></div>
+        <div class="chart" id="q8-chart" role="img" aria-label="Median days on market by city from highest to lowest in the selected inclusive price range"></div>
         <div class="table-wrap">
           <table>
             <caption>Median days on market and count by city</caption>
@@ -572,7 +699,7 @@
         <p class="method">Explore uses valid prices from $10,000 to $5,000,000 inclusive and only sales with a recorded sale_date, so the year and monthly summaries use the same rows. Distance endpoints are inclusive. Feature values 1 and 0 mean Yes and No; blank values mean Unknown. City coordinates are the median latitude and median longitude of that city's sales, calculated from the source CSV. The dataset does not contain campus coordinates; campus-area filters highlight cities whose records belong to the selected university. Repeated street addresses remain separate sales.</p>
       </section>
       <section class="panel report-panel" id="methods-panel">
-        <h2 id="methods-title">Data and Methods</h2>
+        <h2 id="methods-title">Data &amp; Methods</h2>
         <h3>Price scope</h3>
         <p>Unless a question says otherwise, price analyses use sales priced from $10,000 to $5,000,000, inclusive. This is an analysis scope, not a claim that every price outside the range is wrong; some higher-priced sales may be real luxury homes. Q2 uses every row with no price rule. Q3 compares city mean-price ranks using both all rows and the scoped prices. Q9 counts every row with a sale date regardless of price. Q1, Q4–Q8, Q10, and Explore apply the valid-price scope.</p>
         <h3>Groups, dates, and calculations</h3>
@@ -1005,7 +1132,7 @@
         const withSales = results.filter(city => city.count > 0);
         document.querySelector('#q7-note').textContent = `${beds} bedrooms exactly · ${withSales.reduce((sum, city) => sum + city.count, 0).toLocaleString('en-US')} valid-price sales · valid prices are $10,000–$5,000,000 inclusive`;
         if (!withSales.length) {
-          document.querySelector('#q7-answer').textContent = `No city has eligible sales for exactly ${beds} bedrooms.`;
+          document.querySelector('#q7-answer').textContent = `No sales found for exactly ${beds} bedrooms. Try another bedroom count to see the city medians.`;
         } else {
           const lowestMedian = withSales[0].median;
           const lowest = withSales.filter(city => city.median === lowestMedian);
@@ -1071,7 +1198,7 @@
         const scopeText = lower <= upper ? `${moneyOneDecimal.format(lower)}–${moneyOneDecimal.format(upper)}, inclusive` : 'no overlap with the valid-price scope';
         document.querySelector('#q8-note').textContent = `Effective valid-price range: ${scopeText} · ${usedCount.toLocaleString('en-US')} sales with both dates`;
         if (!withSales.length) {
-          document.querySelector('#q8-answer').textContent = lower <= upper ? 'No sales match this price range with both dates present.' : 'The selected price range does not overlap the valid-price scope of $10,000–$5,000,000.';
+          document.querySelector('#q8-answer').textContent = lower <= upper ? 'No sales found in this price range with both dates present. Try widening the range to compare more cities.' : 'This price range does not overlap the valid-price scope of $10,000–$5,000,000. Adjust either endpoint to include eligible prices.';
         } else {
           const shortestMedian = withSales[0].median;
           const shortest = withSales.filter(city => city.median === shortestMedian);
@@ -1127,7 +1254,7 @@
         const monthCounts = counts.get(`${city}\u0000${year}`) || Array(12).fill(0);
         const total = monthCounts.reduce((sum, count) => sum + count, 0), peak = Math.max(...monthCounts);
         const peakMonths = monthNames.filter((_, index) => monthCounts[index] === peak);
-        document.querySelector('#q9-answer').textContent = total ? `${city} recorded ${total.toLocaleString('en-US')} sales in ${year}. The most sales were in ${peakMonths.map(month => `${month} (${peak.toLocaleString('en-US')})`).join('; ')}.${peakMonths.length > 1 ? ' These months are tied.' : ''}` : `${city} recorded no sales with a sale date in ${year}.`;
+        document.querySelector('#q9-answer').textContent = total ? `${city} recorded ${total.toLocaleString('en-US')} sales in ${year}. The most sales were in ${peakMonths.map(month => `${month} (${peak.toLocaleString('en-US')})`).join('; ')}.${peakMonths.length > 1 ? ' These months are tied.' : ''}` : `No sales found for ${city} in ${year}. Choose another city or year to see monthly sales.`;
         document.querySelector('#q9-note').textContent = `${city} · ${year} · all recorded prices included · ${total.toLocaleString('en-US')} sales`;
         const chart = document.querySelector('#q9-chart'); chart.replaceChildren();
         const max = Math.max(1, peak);
@@ -1166,7 +1293,7 @@
         const miles = eligible.map(sale => sale.miles), distanceMedian = miles.length ? median(miles) : null;
         const budgetText = moneyOneDecimal.format(budget);
         document.querySelector('#q10-note').textContent = `${area} · maximum budget ${budgetText} inclusive · at least ${minBeds} bedrooms · valid-price scope $10,000–$5,000,000`;
-        document.querySelector('#q10-answer').textContent = distanceMedian === null ? `No sales meet the conditions for ${area} (maximum budget ${budgetText}, at least ${minBeds} bedrooms).` : `For ${area}, the median distance to campus is ${oneDecimal.format(distanceMedian)} miles across ${eligible.length.toLocaleString('en-US')} sales meeting the conditions.`;
+        document.querySelector('#q10-answer').textContent = distanceMedian === null ? `No sales found for ${area} with a maximum budget of ${budgetText} and at least ${minBeds} bedrooms. Try raising the budget or lowering the bedroom minimum.` : `For ${area}, the median distance to campus is ${oneDecimal.format(distanceMedian)} miles across ${eligible.length.toLocaleString('en-US')} sales meeting the conditions.`;
         const formatted = distanceMedian === null ? 'No sales' : `${oneDecimal.format(distanceMedian)} miles`;
         makeMeasureRow(chart, 'Median miles to campus', distanceMedian || 0, Math.max(1, maxDistance), formatted, distanceMedian === null ? `${area}: no eligible sales` : `${area}: median ${formatted} from ${eligible.length.toLocaleString('en-US')} eligible sales`, { highlight: distanceMedian === null ? '' : 'violet' });
         const tr = document.createElement('tr'); if (eligible.length) tr.className = 'highlight';
@@ -1471,7 +1598,7 @@
         const rangeLabel = lower <= upper ? `${moneyOneDecimal.format(lower)}–${moneyOneDecimal.format(upper)}, inclusive` : 'no overlap with the valid-price scope';
         const milesLabel = `${distanceMinInput.value}–${distanceMaxInput.value} miles, inclusive`;
         const featureLabels = featureSelects.map(([label, select]) => select.value === '*' ? '' : `${label}: ${select.value}`).filter(Boolean);
-        document.querySelector('#explore-summary').textContent = matched.length ? `${matched.length.toLocaleString('en-US')} sales match. Median sale price: ${formatPrice(medianPrice)}. Median distance to campus: ${oneDecimal.format(medianMiles)} miles.` : 'No sales match the selected filters.';
+        document.querySelector('#explore-summary').textContent = matched.length ? `${matched.length.toLocaleString('en-US')} sales match. Median sale price: ${formatPrice(medianPrice)}. Median distance to campus: ${oneDecimal.format(medianMiles)} miles.` : 'No sales found for these filters. Try widening the price or distance range, or clearing a feature filter.';
         document.querySelector('#explore-note').textContent = `${areaLabel} · ${yearLabel} · ${bedsLabel} · ${rangeLabel} · ${milesLabel}${featureLabels.length ? ` · ${featureLabels.join(' · ')}` : ''} · valid prices only`;
         const monthCounts = Array(12).fill(0); matched.forEach(sale => monthCounts[sale.month - 1]++);
         const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -1489,6 +1616,22 @@
       syncDistanceSliders();
       update(false);
     }
+    const themeToggle = document.querySelector('#theme-toggle');
+    const themeToggleLabel = document.querySelector('#theme-toggle-label');
+    function updateThemeToggle() {
+      const dark = document.documentElement.dataset.theme === 'dark';
+      themeToggle.setAttribute('aria-pressed', String(dark));
+      themeToggle.setAttribute('aria-label', `Switch to ${dark ? 'light' : 'dark'} mode`);
+      themeToggleLabel.textContent = dark ? 'Light mode' : 'Dark mode';
+      themeToggle.querySelector('.theme-icon').textContent = dark ? '☀' : '☾';
+    }
+    updateThemeToggle();
+    themeToggle.addEventListener('click', () => {
+      const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = nextTheme;
+      try { localStorage.setItem('campus-sales-theme', nextTheme); } catch (_) {}
+      updateThemeToggle();
+    });
     async function render() {
       const response = await fetch('data/college_town_home_sales.csv');
       if (!response.ok) throw new Error(`Could not load the CSV (${response.status}).`);
@@ -1545,6 +1688,10 @@
           else link.removeAttribute('aria-current');
         });
       }
+      navigationLinks.forEach(link => link.addEventListener('click', () => {
+        const target = document.querySelector(link.hash);
+        if (target) setCurrentLink(target.id);
+      }));
       const sectionObserver = new IntersectionObserver(entries => {
         const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
         if (visible) setCurrentLink(visible.target.id);
