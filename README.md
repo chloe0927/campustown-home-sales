@@ -1,51 +1,32 @@
-# [Your site's title]
+# College-town home sales near campus
 
-## Start here (delete this section before you submit)
+An interactive report about home prices, days on market, property taxes, and sales activity across 18 college-town cities and 11 campus areas. The report includes ten questions, two written insights, a filterable Explore view, and a Data & Methods section.
 
-This repository is your starting point for the Home Sales case. It already holds the dataset, its description sheet, project instructions for your AI coding agent, and outlines of the README and agent log that the case asks for.
+**Live website:** [chloe0927.github.io/campustown-home-sales](https://chloe0927.github.io/campustown-home-sales/)
 
-1. **Turn on GitHub Pages.** In this repository, open **Settings**, then **Pages**. Under "Build and deployment," set **Source** to **GitHub Actions**. GitHub may suggest workflows to add. Skip them: this repository already has one, `.github/workflows/pages.yml`.
-2. **Publish for the first time.** Open the **Actions** tab, choose **Publish site to GitHub Pages** in the sidebar, click **Run workflow**, then click **Run workflow** again to confirm. If the tab already shows a failed run from when you created the repository, that's expected: Pages wasn't turned on yet. When the new run shows a green check, your site is at `https://your-username.github.io/your-repo-name/`. It shows a placeholder page until you replace `index.html`.
+## What you can explore
 
-    From then on, every push to the main branch publishes the site within a few minutes. If the live site doesn't show a change, open the **Actions** tab. A red X means the publish failed, and the run's log says why.
-3. **Open the repository in your AI coding agent.** Its project instructions are in `AGENTS.md`. If your agent reads its instructions from a file with a different name, check its documentation and copy `AGENTS.md` to that name. Add to the instructions as you learn what your agent needs.
-4. **Read `docs/data_description_sheet.md`** before you ask the agent for any analysis.
-5. **Build in small steps,** as the setup guide describes. Add an entry to `AGENT_LOG.md` each time you work with the agent.
-6. **Fill in every section below** before you submit.
+- Q1–Q6 compare city prices, city rankings, year-over-year campus-area medians, days on market, and property-tax burden.
+- Q7–Q10 update from visitor-selected bedroom counts, price ranges, city and year, campus area, budget, and bedroom minimums.
+- Explore combines valid-price filters, a city map, distance and home-feature filters, shareable filter links, area comparisons, monthly counts, and a sortable sales table.
+- Insights explains a data-quality decision and the process of working with a coding agent.
 
-| Path | What it is |
-|---|---|
-| `index.html` | A placeholder page. Replace it with your site. |
-| `data/college_town_home_sales.csv` | The dataset, version 1.0: 35,442 rows. Your site reads this file. |
-| `data/college_town_home_sales.xlsx`, `.sqlite`, `.duckdb`, `.parquet` | The same data in Excel, SQLite, DuckDB and Parquet formats, with identical values |
-| `docs/data_description_sheet.md` | What every column means, and five problems in the data |
-| `AGENTS.md` | Project instructions for your AI coding agent |
-| `AGENT_LOG.md` | Your agent log |
-| `scripts/` | Scripts that make smaller data files for the site |
-| `.github/workflows/pages.yml` | Publishes the site to GitHub Pages each time you push to main. It publishes your files as they are. If you switch to a framework that needs a build step, have your agent update it. |
+Categorical charts order results from highest to lowest where appropriate, monthly charts remain chronological, and highlighted marks call attention to the values answering each question. The Macaron-inspired page supports light and dark modes and adapts to mobile screens.
 
-Don't edit any of the five dataset files. Your site needs only the CSV file. The other formats make it easier to check numbers a second way, for example with a pivot table in Excel or a SQL query on the SQLite file. In SQLite and DuckDB, the table is named `home_sales`.
+## How it was built
 
-## What this site is for
+The analysis and site were developed iteratively with OpenAI Codex. The questions were added in pairs, with results reviewed along the way; Codex also investigated and improved slow data loading. The published site is plain HTML, CSS, and JavaScript. It loads and parses the CSV once in the browser, then calculates the summaries and charts from those rows. Browser checks used Chromium and Playwright, with independent calculations from the source CSV for review. GitHub Actions publishes the repository root to GitHub Pages.
 
-_Replace this line with your site's question and audience, or a short description of the site._
+## Data and calculation notes
 
-## Live site
+The site reads [`data/college_town_home_sales.csv`](data/college_town_home_sales.csv), which contains 35,442 completed-sale rows. A row is a sale identified by `listing_id`; rows are never removed because street addresses repeat. City means the `city` and `state` together, and campus area means the `university` value.
 
-https://your-username.github.io/your-repo-name/
+The default valid-price scope is $10,000–$5,000,000 inclusive. Q2 uses every row and sale price with no price rule. Q3 shows both the all-row mean rankings and the valid-price mean rankings. Q9 counts every row with a valid `sale_date`, regardless of price, and shows all twelve months. Other graded price analyses use the valid-price scope. Medians are used unless a question asks for a mean.
 
-## Data notes
+Days on market is `contract_date` minus `list_date`; rows missing either date are excluded from those calculations. Q4’s year comes from `sale_date`. Q6 includes valid-price rows where `tax_annual_amount` is greater than zero and less than 10% of the sale price. Q7 and Q8 use their selected inputs within the valid-price scope; Q10 applies inclusive budget and bedroom limits. For Explore, blank feature values are Unknown, not No. Its city map positions use each city’s median latitude and longitude because campus coordinates are not supplied in the dataset.
 
-_Replace this line. Say which rows you left out and why, and how each figure on the site is defined. "Five things that will bite you" in the description sheet lists the problems to cover._
-
-## Tools we used
-
-_Replace this line with your AI coding agent or agents, and any libraries and other tools you used._
+Missing values are excluded from calculations that require them, rather than treated as zero. The Explore view also requires a recorded `sale_date` for its year and monthly summaries. Full rules and the source citation are in the website’s Data & Methods section.
 
 ## Citation
 
-College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.
-
-## Who did what
-
-_For teams: replace this line with each member's name and what they did. If you worked alone, delete this section._
+College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026. Source values are as reported by the collection source and have not been verified against county records.
