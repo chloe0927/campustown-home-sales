@@ -76,6 +76,31 @@
     .chart-scroll .change-dot.negative { fill: var(--orange); }
 
 
+
+    .p1-layout { display:grid; grid-template-columns:minmax(18rem,.9fr) minmax(0,1.45fr); gap:clamp(1.2rem,3vw,2.5rem); align-items:start; margin-top:.65rem; }
+    .p1-copy,.p1-visual { min-width:0; }
+    .p1-copy h3 { margin-top:0; }
+    .p1-visual .chart { overflow-x:auto; }
+    .p1-chart .report-chart { min-width:0; }
+    .p1-legend { margin:.35rem 0 .55rem; gap:.8rem; }
+    .p1-key { display:inline-block; width:.72rem; height:.72rem; border-radius:50%; background:#C5E3F6; }
+    .p1-key.valid-mean { border-radius:2px; background:#F7D0DF; }
+    .p1-key.rank-change { width:1rem; height:.2rem; border-radius:99px; background:var(--chart-highlight); }
+    .p1-chart .p1-city-label { fill:#5f5267; font-size:12px; }
+    .p1-chart .p1-city-label.rank-leader { fill:var(--chart-highlight); font-weight:850; }
+    .p1-chart .p1-grid { stroke:#e4dce9; stroke-width:1; }
+    .p1-chart .p1-rank-link { stroke:#c8bdcf; stroke-width:1.6; }
+    .p1-chart .p1-rank-link.rank-leader { stroke:var(--chart-highlight); stroke-width:3; }
+    .p1-chart .p1-mean-all { fill:#C5E3F6; stroke:#8db5ca; stroke-width:1.2; }
+    .p1-chart .p1-mean-valid { fill:#F7D0DF; stroke:#d7a8bb; stroke-width:1.2; }
+    .p1-chart .p1-mean-all.rank-leader,.p1-chart .p1-mean-valid.rank-leader { stroke:var(--chart-highlight); stroke-width:2.5; }
+    .p1-chart .p1-axis { fill:#675471; font-size:12px; font-weight:750; }
+    [data-theme="dark"] .p1-chart .p1-city-label { fill:#f0e5f5; }
+    [data-theme="dark"] .p1-chart .p1-grid { stroke:#51445a; }
+    [data-theme="dark"] .p1-chart .p1-rank-link { stroke:#8e7f98; }
+    [data-theme="dark"] .p1-chart .p1-axis { fill:#e1d3e8; }
+    @media(max-width:780px){.p1-layout{grid-template-columns:minmax(0,1fr);}.p1-copy{max-width:none;}.p1-chart .p1-city-label{font-size:9px;}.p1-chart .chart-small{font-size:8px;}.p1-chart .p1-axis{font-size:9px;}}
+
     .insight-chart-title { margin:.85rem 0 .3rem; color:#5f4b6b; font-family:'Quicksand Variable','Quicksand',sans-serif; font-size:1.08rem; }
     [data-theme="dark"] .insight-chart-title { color:#eadcf0; }
     .comparison-card { margin:1.25rem 0 1.8rem; padding:clamp(.8rem,2.5vw,1.35rem); border:1px solid #e5d8ed; border-radius:1.1rem; background:linear-gradient(135deg,#faf5ff 0%,#fffdf9 100%); box-shadow:0 5px 18px rgb(73 57 79 / 5%); }
@@ -558,7 +583,7 @@
         </div>
         <p class="answer" id="q7-answer" aria-live="polite"></p>
         <p class="panel-note" id="q7-note"></p>
-        <div class="chart" id="q7-chart" role="group" aria-label="Median sale price by city from highest to lowest for the selected bedroom count, using valid prices"></div>
+        <div class="chart" id="q7-chart" role="group" aria-label="Median sale price by city from lowest to highest for the selected bedroom count, with the lowest median first"></div>
         <details class="table-details"><summary>View these numbers as a table</summary><div class="table-wrap">
           <table>
             <caption>Median valid-price sale and count by city</caption>
@@ -579,7 +604,7 @@
         </div>
         <p class="answer" id="q8-answer" aria-live="polite"></p>
         <p class="panel-note" id="q8-note"></p>
-        <div class="chart" id="q8-chart" role="group" aria-label="Median days on market by city from highest to lowest in the selected inclusive price range"></div>
+        <div class="chart" id="q8-chart" role="group" aria-label="Median days on market by city from shortest to longest in the selected inclusive price range, with the shortest median first"></div>
         <details class="table-details"><summary>View these numbers as a table</summary><div class="table-wrap">
           <table>
             <caption>Median days on market and count by city</caption>
@@ -628,20 +653,34 @@
       </section>
       <section class="panel report-panel" id="insights-panel">
         <h2 id="insights-title">Insights</h2>
-        <article>
+        <article class="p1-insight">
           <p class="question">P1 · Data quality</p>
-          <h3>How price outliers affect city means</h3>
-          <p class="answer" id="p1-answer"></p>
-          <h4 class="insight-chart-title">Athens, GA mean sale price under two price scopes</h4>
-          <p class="chart-axis-labels">Scope · <span class="axis-x">Mean sale price (USD) →</span></p>
-          <div class="chart" id="p1-chart" role="group" aria-label="Athens, Georgia mean sale price using all recorded prices compared with valid prices from 10,000 to 5,000,000 dollars inclusive"></div>
-          <div class="table-wrap">
-            <table>
-              <caption>Athens, GA: effect of the valid-price scope</caption>
-              <thead><tr><th scope="col">Measure</th><th scope="col" class="numeric">All prices</th><th scope="col" class="numeric">$10,000–$5,000,000</th></tr></thead>
-              <tbody id="p1-results"></tbody>
-            </table>
+          <div class="p1-layout">
+            <div class="p1-copy">
+              <h3>How price outliers affect city means</h3>
+              <p class="answer" id="p1-answer"></p>
+            </div>
+            <div class="p1-visual">
+              <h4 class="insight-chart-title">City mean sale price under both price scopes</h4>
+              <div class="legend p1-legend" aria-label="Chart legend">
+                <span><i class="p1-key all-mean" aria-hidden="true"></i>All rows</span>
+                <span><i class="p1-key valid-mean" aria-hidden="true"></i>Valid prices</span>
+                <span><i class="p1-key rank-change" aria-hidden="true"></i>Largest rank change</span>
+              </div>
+              <p class="chart-axis-labels">Cities ordered by all-row mean rank · <span class="axis-x">Mean sale price (USD) →</span></p>
+              <div class="chart p1-chart" id="p1-chart" role="group" aria-label="Horizontal dumbbell plot of mean sale price by city, comparing all rows with valid-price rows. The largest rank change is highlighted."></div>
+            </div>
           </div>
+          <details class="table-details p1-table-details">
+            <summary>View these numbers as a table</summary>
+            <div class="table-wrap">
+              <table>
+                <caption>Mean sale prices and ranks in all 18 cities</caption>
+                <thead><tr><th scope="col">City</th><th scope="col" class="numeric">All-row sales</th><th scope="col" class="numeric">All-row mean</th><th scope="col" class="numeric">All-row median</th><th scope="col" class="numeric">All-row rank</th><th scope="col" class="numeric">Valid-price sales</th><th scope="col" class="numeric">Valid-price mean</th><th scope="col" class="numeric">Valid-price median</th><th scope="col" class="numeric">Valid-price rank</th><th scope="col">Rank change</th></tr></thead>
+                <tbody id="p1-results"></tbody>
+              </table>
+            </div>
+          </details>
         </article>
         <article>
           <p class="question">P2 · Working with a coding agent</p>
@@ -1220,10 +1259,11 @@
         }
         const chartResults = results.slice().sort((a,b)=>{
           if(a.median===null)return b.median===null?a.label.localeCompare(b.label):1;
-          if(b.median===null)return -1; return b.median-a.median || a.label.localeCompare(b.label);
+          if(b.median===null)return -1; return a.median-b.median || a.label.localeCompare(b.label);
         });
-        const svg=chartSvg(chart,'Median valid-price sale price by city, highest to lowest',850,620);
-        renderHorizontalMetric(svg,chartResults.map(city=>({label:city.label,value:city.median||0,display:city.count?`${formatPrice(city.median)} · n=${city.count.toLocaleString('en-US')}`:'No sales',accent:city.count&&city.median===withSales[0]?.median?'violet':'',tooltip:city.count?`${city.label}: median sale price ${formatPrice(city.median)} from ${city.count.toLocaleString('en-US')} sales`:`${city.label}: no sales for exactly ${beds} bedrooms`})),{mark:'bar',axis:'Median sale price ($)',tickFormat:v=>formatCompact(v)});
+        const lowestMedian = withSales.length ? withSales[0].median : null;
+        const svg=chartSvg(chart,'Median valid-price sale price by city, lowest to highest',850,620);
+        renderHorizontalMetric(svg,chartResults.map(city=>({label:city.label,value:city.median||0,display:city.count?`${formatPrice(city.median)} · n=${city.count.toLocaleString('en-US')}`:'No sales',accent:city.count&&city.median===lowestMedian?'violet':'',tooltip:city.count?`${city.label}: median sale price ${formatPrice(city.median)} from ${city.count.toLocaleString('en-US')} sales`:`${city.label}: no sales for exactly ${beds} bedrooms`})),{mark:'bar',axis:'Median sale price ($)',tickFormat:v=>formatCompact(v)});
         results.forEach(city => {
           const formatted = city.median === null ? 'No sales' : formatPrice(city.median);
           const tr = document.createElement('tr'); if (city.count && city.median === withSales[0].median) tr.className = 'highlight';
@@ -1282,10 +1322,11 @@
         }
         const chartResults = results.slice().sort((a,b)=>{
           if(a.median===null)return b.median===null?a.label.localeCompare(b.label):1;
-          if(b.median===null)return -1; return b.median-a.median || a.label.localeCompare(b.label);
+          if(b.median===null)return -1; return a.median-b.median || a.label.localeCompare(b.label);
         });
-        const svg=chartSvg(chart,'Median days on market by city, highest to lowest',850,620);
-        renderHorizontalMetric(svg,chartResults.map(city=>({label:city.label,value:city.median||0,display:city.count?`${oneDecimal.format(city.median)} days · n=${city.count.toLocaleString('en-US')}`:'No sales',accent:city.count&&city.median===withSales[0]?.median?'violet':'',tooltip:city.count?`${city.label}: median ${oneDecimal.format(city.median)} days from ${city.count.toLocaleString('en-US')} sales`:`${city.label}: no sales in the effective price range`})),{axis:'Median days on market',tickFormat:v=>`${oneDecimal.format(v)} d`});
+        const shortestMedian = withSales.length ? withSales[0].median : null;
+        const svg=chartSvg(chart,'Median days on market by city, shortest to longest',850,620);
+        renderHorizontalMetric(svg,chartResults.map(city=>({label:city.label,value:city.median||0,display:city.count?`${oneDecimal.format(city.median)} days · n=${city.count.toLocaleString('en-US')}`:'No sales',accent:city.count&&city.median===shortestMedian?'violet':'',tooltip:city.count?`${city.label}: median ${oneDecimal.format(city.median)} days from ${city.count.toLocaleString('en-US')} sales`:`${city.label}: no sales in the effective price range`})),{axis:'Median days on market',tickFormat:v=>`${oneDecimal.format(v)} d`});
         results.forEach(city => {
           const formatted = city.median === null ? 'No sales' : `${oneDecimal.format(city.median)} days`;
           const tr = document.createElement('tr'); if (city.count && city.median === withSales[0]?.median) tr.className = 'highlight';
@@ -1426,23 +1467,63 @@
       const allRanks = rankByMean('allSum', 'all'), scopedRanks = rankByMean('scopedSum', 'scoped');
       const athens = cityStats.find(city => city.label === 'Athens, GA');
       const excludedAthens = athens.all.length - athens.scoped.length;
-      const p1 = `One data-quality problem described in “Five things that will bite you” is the long tail of sale prices. Of the ${records.length.toLocaleString('en-US')} rows, ${belowScope.toLocaleString('en-US')} are below $10,000 and ${aboveScope.toLocaleString('en-US')} are above $5,000,000; the highest is ${formatPrice(highestPrice)}. The upper tail includes some real luxury homes, so I used $10,000–$5,000,000 as a consistent analysis scope, not as proof that every sale outside it is wrong. Q3 compares means and ranks using both all rows and this scope. For Athens, the mean changes from ${formatExact(athens.allSum / athens.all.length)} across ${athens.all.length.toLocaleString('en-US')} sales to ${formatExact(athens.scopedSum / athens.scoped.length)} across ${athens.scoped.length.toLocaleString('en-US')} scoped sales. Its median remains ${formatPrice(median(athens.all))} in both groups, while its mean rank moves from ${allRanks.get(athens.label)} to ${scopedRanks.get(athens.label)}. Athens has ${athens.all.filter(price => price < 10000).length} sales below $10,000 and ${athens.all.filter(price => price > 5000000).length} above $5,000,000, so ${excludedAthens} of its rows are excluded by the rule. This shows why the price rule changes the question: the scoped mean compares cities after excluding extreme prices, while the all-row mean retains the source as collected. The table shows the before-and-after values; repeated addresses remain separate listing_id records.`;
+      const p1Cities = cityStats.map(city => ({
+        ...city,
+        allMean: city.allSum / city.all.length,
+        validMean: city.scopedSum / city.scoped.length,
+        allMedian: median(city.all),
+        validMedian: median(city.scoped),
+        allRank: allRanks.get(city.label),
+        validRank: scopedRanks.get(city.label),
+        rankChange: scopedRanks.get(city.label) - allRanks.get(city.label)
+      })).sort((a,b) => a.allRank - b.allRank || a.label.localeCompare(b.label));
+      const largestRankChange = Math.max(...p1Cities.map(city => Math.abs(city.rankChange)));
+      const rankChangeLeaders = p1Cities.filter(city => Math.abs(city.rankChange) === largestRankChange);
+      const describeMove = city => `${city.label} moves ${city.rankChange < 0 ? 'up' : 'down'} ${Math.abs(city.rankChange)} ${Math.abs(city.rankChange) === 1 ? 'position' : 'positions'} (rank ${city.allRank} to ${city.validRank})`;
+      const largestMoveText = largestRankChange === 0 ? 'No city changes its mean-price rank.' : `Largest rank change: ${rankChangeLeaders.map(describeMove).join('; ')}.`;
+      const p1 = `One data-quality problem described in “Five things that will bite you” is the long tail of sale prices. Of the ${records.length.toLocaleString('en-US')} rows, ${belowScope.toLocaleString('en-US')} are below $10,000 and ${aboveScope.toLocaleString('en-US')} are above $5,000,000; the highest is ${formatPrice(highestPrice)}. The upper tail includes some real luxury homes, so I used $10,000–$5,000,000 as a consistent analysis scope, not as proof that every sale outside it is wrong. Q3 compares means and ranks using both all rows and this scope. For Athens, the mean changes from ${formatExact(athens.allSum / athens.all.length)} across ${athens.all.length.toLocaleString('en-US')} sales to ${formatExact(athens.scopedSum / athens.scoped.length)} across ${athens.scoped.length.toLocaleString('en-US')} scoped sales. Its median remains ${formatPrice(median(athens.all))} in both groups, while its mean rank moves from ${allRanks.get(athens.label)} to ${scopedRanks.get(athens.label)}. ${largestMoveText} Athens has ${athens.all.filter(price => price < 10000).length} sales below $10,000 and ${athens.all.filter(price => price > 5000000).length} above $5,000,000, so ${excludedAthens} of its rows are excluded by the rule. This shows why the price rule changes the question: the scoped mean compares cities after excluding extreme prices, while the all-row mean retains the source as collected. The table shows city means and ranks under both scopes; repeated addresses remain separate listing_id records.`;
       document.querySelector('#p1-answer').textContent = p1;
       const tbody = document.querySelector('#p1-results'); tbody.replaceChildren();
-      const rows = [
-        ['Sales included', athens.all.length.toLocaleString('en-US'), athens.scoped.length.toLocaleString('en-US')],
-        ['Mean sale price', formatExact(athens.allSum / athens.all.length), formatExact(athens.scopedSum / athens.scoped.length)],
-        ['Median sale price', formatPrice(median(athens.all)), formatPrice(median(athens.scoped))],
-        ['City mean rank', String(allRanks.get(athens.label)), String(scopedRanks.get(athens.label))]
-      ];
-      rows.forEach(values => { const tr = document.createElement('tr'); addCells(tr, values, [1, 2]); tbody.append(tr); });
-      const allMean = athens.allSum / athens.all.length, validMean = athens.scopedSum / athens.scoped.length;
+      p1Cities.forEach(city => {
+        const movement = city.rankChange === 0 ? 'No change' : `${city.rankChange < 0 ? 'Up' : 'Down'} ${Math.abs(city.rankChange)}`;
+        const tr = document.createElement('tr'); if (Math.abs(city.rankChange) === largestRankChange && largestRankChange > 0) tr.className = 'highlight';
+        addCells(tr, [city.label, city.all.length.toLocaleString('en-US'), formatExact(city.allMean), formatPrice(city.allMedian), String(city.allRank), city.scoped.length.toLocaleString('en-US'), formatExact(city.validMean), formatPrice(city.validMedian), String(city.validRank), movement], [1,2,3,4,5,6,7,8]); tbody.append(tr);
+      });
       const chart = document.querySelector('#p1-chart');
-      const svg = chartSvg(chart, 'Athens, Georgia mean sale price: all source prices compared with valid prices from 10,000 to 5,000,000 dollars inclusive', 850, 195);
-      renderHorizontalMetric(svg, [
-        { label: 'All rows', value: allMean, display: formatExact(allMean), tooltip: `Athens, GA · all recorded prices · mean ${formatExact(allMean)} · ${athens.all.length.toLocaleString('en-US')} sales` },
-        { label: 'Valid prices', value: validMean, display: formatExact(validMean), accent: 'violet', tooltip: `Athens, GA · valid prices ($10,000–$5,000,000 inclusive) · mean ${formatExact(validMean)} · ${athens.scoped.length.toLocaleString('en-US')} sales` }
-      ], { mark: 'bar', axis: 'Mean sale price (USD)', tickFormat: formatCompact });
+      let renderedWidth = 0;
+      const drawDumbbell = () => {
+        const width = Math.max(320, Math.round(chart.clientWidth || (window.innerWidth < 780 ? 320 : 760)));
+        if (width === renderedWidth) return;
+        renderedWidth = width;
+        const left = width < 430 ? 135 : width < 780 ? 165 : 220;
+        const right = width < 430 ? 18 : width < 780 ? 36 : 150;
+        const top = 35, rowHeight = width < 430 ? 25 : 30, plotWidth = width - left - right;
+        const maximumMean = Math.max(...p1Cities.map(city => Math.max(city.allMean, city.validMean)));
+        const scaleMaximum = Math.ceil(maximumMean / 200000) * 200000;
+        const chartHeight = top + p1Cities.length * rowHeight + 52;
+        const svg = chartSvg(chart, 'Horizontal dumbbell chart of each city’s mean sale price using all rows and valid-price rows; the largest rank change is highlighted.', width, chartHeight);
+        svg.setAttribute('viewBox', `0 0 ${width} ${chartHeight}`); svg.setAttribute('height', chartHeight);
+        for (let tick = 0; tick <= 5; tick++) {
+          const x = left + plotWidth * tick / 5, value = scaleMaximum * tick / 5;
+          svg.append(svgElement('line', { x1:x, y1:top-15, x2:x, y2:top+p1Cities.length*rowHeight, class:'p1-grid' }));
+          svg.append(svgElement('text', { x, y:chartHeight-13, 'text-anchor':'middle', class:'chart-small' }, formatCompact(value)));
+        }
+        p1Cities.forEach((city,index) => {
+          const y = top + index * rowHeight, allX = left + plotWidth * city.allMean / scaleMaximum, validX = left + plotWidth * city.validMean / scaleMaximum;
+          const isLeader = largestRankChange > 0 && Math.abs(city.rankChange) === largestRankChange;
+          const leaderClass = isLeader ? ' rank-leader' : '';
+          const movement = city.rankChange === 0 ? 'no rank change' : `${city.rankChange < 0 ? 'up' : 'down'} ${Math.abs(city.rankChange)} ${Math.abs(city.rankChange) === 1 ? 'position' : 'positions'}`;
+          const tooltip = `${city.label} · all rows: mean ${formatExact(city.allMean)}, rank ${city.allRank} (n = ${city.all.length.toLocaleString('en-US')}) · valid prices: mean ${formatExact(city.validMean)}, rank ${city.validRank} (n = ${city.scoped.length.toLocaleString('en-US')}) · ${movement}`;
+          svg.append(svgElement('text', { x:left-12, y:y+4, 'text-anchor':'end', class:`p1-city-label${leaderClass}` }, city.label));
+          svg.append(svgElement('line', { x1:Math.min(allX,validX), y1:y, x2:Math.max(allX,validX), y2:y, class:`p1-rank-link${leaderClass}`, tabindex:0, 'data-tooltip':tooltip }));
+          // Draw the square first so both series remain distinguishable when the means are equal.
+          svg.append(svgElement('rect', { x:validX-5, y:y-5, width:10, height:10, rx:1.5, class:`p1-mean-valid${leaderClass}`, tabindex:0, 'data-tooltip':tooltip }));
+          svg.append(svgElement('circle', { cx:allX, cy:y, r:5.5, class:`p1-mean-all${leaderClass}`, tabindex:0, 'data-tooltip':tooltip }));
+        });
+        svg.append(svgElement('text', { x:left+plotWidth/2, y:chartHeight-1, 'text-anchor':'middle', class:'p1-axis' }, 'Mean sale price (USD)'));
+      };
+      drawDumbbell();
+      window.addEventListener('resize', drawDumbbell, { passive:true });
     }
     function renderExplore(records) {
       const areaSelect = document.querySelector('#explore-area'), yearSelect = document.querySelector('#explore-year'), bedsSelect = document.querySelector('#explore-beds');
@@ -1757,8 +1838,8 @@
           4: ['Median sale-price change by campus area, 2024–2025', 'Campus area · Percent change in median sale price'],
           5: ['Days on market distribution by campus area', 'Campus area · Days on market (10th–90th percentile) →'],
           6: ['Annual property tax burden by campus area', 'Campus area ↓ · Tax burden (%) →'],
-          7: ['Median sale price by city for the selected bedroom count', 'City ↓ · Median sale price (USD) → · Labels include sale counts'],
-          8: ['Median days on market by city in the selected price range', 'City ↓ · Median days on market → · Labels include sale counts'],
+          7: ['Median valid-price sale price by city · lowest first', 'City · Median sale price (USD) → · Labels include sale counts'],
+          8: ['Median days on market by city · shortest first', 'City · Median days on market → · Labels include sale counts'],
           9: ['Monthly sale counts for the selected city and year', 'Month (January–December) · Number of sales ↑'],
           10: ['Eligible sale distances for the selected conditions', 'Miles to campus → · Eligible sales ↑']
         };
