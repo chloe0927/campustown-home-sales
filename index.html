@@ -7,6 +7,7 @@
   <title>College-town home sales | Campus market report</title>
   <link rel="icon" href="data:,">
   <link href="assets/fonts/fonts.css" rel="stylesheet">
+  <script src="assets/maps/geo-projection.min.js"></script>
   <script>
     try { document.documentElement.dataset.theme = localStorage.getItem('campus-sales-theme') || 'light'; } catch (_) { document.documentElement.dataset.theme = 'light'; }
   </script>
@@ -25,10 +26,26 @@
     .controls input[type="range"] { width: 12rem; padding: 0; border: 0; accent-color: var(--accent); }
     .controls select { max-width: 100%; padding: .45rem .55rem; border: 1px solid var(--line); border-radius: .4rem; color: var(--ink); background: var(--panel); font: inherit; }
     .explore-map { margin-top: 1rem; overflow-x: auto; border: 1px solid var(--line); border-radius: .65rem; background: #f8faf6; }
-    .explore-map svg { display: block; width: 100%; min-width: 700px; height: auto; }
-    .explore-map .map-city { cursor: pointer; }
+    .explore-map svg { display: block; width: 100%; min-width: 0; height: auto; touch-action: manipulation; }
+    .map-toolbar { display:flex; align-items:center; justify-content:space-between; gap:.6rem; margin:.65rem 0; }
+    .map-zoom-controls { display:flex; align-items:center; gap:.4rem; }
+    .map-zoom-controls button, .map-city-button { min-height:2.35rem; border:1px solid #ddcde8; border-radius:999px; padding:.4rem .8rem; background:#fffafd; color:#594765; font:inherit; font-weight:750; cursor:pointer; }
+    .map-zoom-controls button:hover, .map-city-button:hover { background:#f0e5f8; border-color:#bca3d1; }
+    .map-zoom-controls button:focus-visible, .map-city-button:focus-visible { outline:3px solid #d8c4f0; outline-offset:2px; }
+    .map-zoom-level { min-width:3.2rem; text-align:center; color:var(--muted); font-size:.85rem; font-weight:750; }
+    .map-city-buttons { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.7rem; }
+    .map-city-button { display:flex; align-items:center; gap:.4rem; min-height:2.1rem; padding:.3rem .65rem; font-size:.8rem; }
+    .map-city-button .city-sales-count { color:#82718d; font-size:.72rem; font-variant-numeric:tabular-nums; }
+    .map-city-button[aria-pressed="true"] { border-color:#8558ae; background:#8558ae; color:white; }
+    .map-city-button[aria-pressed="true"] .city-sales-count { color:#f4eaff; }
+    .map-city-label-link { stroke:#a99ab4; stroke-width:1; vector-effect:non-scaling-stroke; }
+    .map-state { fill:var(--map-land); stroke:none; }
+    .map-state-boundaries { fill:none; stroke:var(--map-boundary); stroke-width:.8; vector-effect:non-scaling-stroke; pointer-events:none; }
+    .map-marker-hit { fill:transparent; cursor:pointer; }
+    .explore-map .map-city { cursor: pointer; vector-effect:non-scaling-stroke; }
     .explore-map .map-city:focus { outline: none; stroke: #d59250; stroke-width: 3; }
-    .explore-map .map-label { fill: var(--ink); font: 11px system-ui, sans-serif; pointer-events: none; }
+    .explore-map .map-label { fill: var(--ink); font: 11px system-ui, sans-serif; cursor:pointer; }
+    .explore-map .map-label:focus-visible { paint-order:stroke; stroke:#d8c4f0; stroke-width:5px; outline:none; }
     .explore-map .map-grid-label { fill: var(--muted); font: 10px system-ui, sans-serif; }
     th .sort-button { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
     th .sort-button:focus-visible, .table-pager button:focus-visible { outline: 3px solid #d59250; outline-offset: 2px; }
@@ -171,6 +188,8 @@
       --chart-rose: #c65f8e;
       --map-point: #a990c0;
       --map-selected: #8558ae;
+      --map-land: #fffaf2;
+      --map-boundary: #c5b5ca;
     }
     html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
     body { background: var(--paper); color: var(--ink); font-family: 'Nunito Variable', 'Nunito', sans-serif; }
@@ -319,9 +338,10 @@
     .explore-map .map-axis-title { fill: #695876; font-family: 'Nunito Variable', sans-serif; font-size: 12px; font-weight: 800; letter-spacing: .04em; }
     .explore-map .map-label { fill: #594765; font-family: 'Nunito Variable', sans-serif; font-size: 12px; font-weight: 700; paint-order: stroke; stroke: #fffbf8; stroke-width: 3px; stroke-linejoin: round; }
     .explore-map .map-city { fill: var(--map-point); stroke: #fffaf5; transition: r .15s ease, fill .15s ease; }
-    .explore-map .map-city:hover, .explore-map .map-city:focus-visible { fill: var(--chart-rose); r: 8px; outline: none; }
+    .explore-map .map-city:hover, .explore-map .map-city:focus-visible { fill: var(--chart-rose); outline: none; }
     .explore-map .map-city[aria-pressed="true"] { fill: var(--map-selected); stroke: #59406b; stroke-width: 3px; }
-    .explore-map .map-city-group:hover .map-label { fill: #4c365b; }
+    .explore-map .map-label:hover, .explore-map .map-label:focus-visible { fill: #4c365b; }
+    .explore-map .map-label[aria-pressed="true"] { fill:#76509b; font-weight:900; }
     @media (max-width: 780px) {
       .bar-axis { grid-template-columns: minmax(6.7rem, 1fr) minmax(3rem, 1fr) minmax(5.9rem, auto); gap: .45rem; }
       .chart-axis-labels { font-size: .72rem; }
@@ -367,7 +387,7 @@
       --accent: #c3a4dc; --accent-soft: #493751; --orange: #e0a2bb; --orange-soft: #59394c;
       --lavender: #d4b9ed; --sky: #a8c9e0; --pink: #e9b6ca; --butter: #e8d49b; --pistachio: #b9d3bd; --cream: #211a25;
       --chart-muted: #8098ad; --chart-highlight: #cba6ec; --chart-rose: #ed9fc0;
-      --map-point: #bda1cf; --map-selected: #d2aff0;
+      --map-point: #bda1cf; --map-selected: #d2aff0; --map-land:#3a3042; --map-boundary:#766682;
     }
     html[data-theme="dark"] body { background: var(--paper); color: var(--ink); }
     html[data-theme="dark"] h1, html[data-theme="dark"] h2, html[data-theme="dark"] h3, html[data-theme="dark"] caption { color: var(--ink); }
@@ -430,7 +450,14 @@
     html[data-theme="dark"] .explore-map .map-city { stroke: #302437; }
     html[data-theme="dark"] .explore-map .map-city:hover, html[data-theme="dark"] .explore-map .map-city:focus-visible { fill: #ef9fc0; }
     html[data-theme="dark"] .explore-map .map-city[aria-pressed="true"] { fill: #d2aff0; stroke: #f0ddff; }
-    html[data-theme="dark"] .explore-map .map-city-group:hover .map-label { fill: #fff8ff; }
+    html[data-theme="dark"] .explore-map .map-label:hover, html[data-theme="dark"] .explore-map .map-label:focus-visible { fill: #fff8ff; }
+    html[data-theme="dark"] .explore-map .map-label[aria-pressed="true"] { fill:#d9b7fb; font-weight:900; }
+    html[data-theme="dark"] .map-city-button, html[data-theme="dark"] .map-zoom-controls button { border-color:#66536e; background:#3c2d44; color:#f0e4f4; }
+    html[data-theme="dark"] .map-city-button:hover, html[data-theme="dark"] .map-zoom-controls button:hover { background:#574365; }
+    html[data-theme="dark"] .map-city-button[aria-pressed="true"] { background:#8558ae; color:white; }
+    html[data-theme="dark"] .map-city-button[aria-pressed="true"] .city-sales-count { color:#f4eaff; }
+    html[data-theme="dark"] .map-city-button .city-sales-count { color:#cbbcd3; }
+    html[data-theme="dark"] .map-city-label-link { stroke:#a895b2; }
     html[data-theme="dark"] .theme-toggle { border-color: #66536e; background: #3c2d44; color: #f1e5f5; box-shadow: 0 3px 10px rgb(0 0 0 / 22%); }
     html[data-theme="dark"] .theme-toggle:hover { background: #574365; }
     html[data-theme="dark"] #status:not(.error) { border-color: #584660; background: #302437; color: #e7d9ec; box-shadow: 0 4px 14px rgb(0 0 0 / 20%); }
@@ -830,7 +857,18 @@
             <h3>City map</h3>
             <p id="explore-map-selection" class="panel-note" aria-live="polite">No location selected · click a point to filter by city.</p>
             <div class="map-legend"><span><i class="map-size-key small"></i>Fewer matching sales</span><span><i class="map-size-key large"></i>More matching sales</span><span><i class="map-selection-key"></i>Selected location</span></div>
+            <div class="map-toolbar">
+              <span class="panel-note" id="explore-map-city-status" aria-live="polite">Hover over or tap a marker to see its matching sales.</span>
+              <div class="map-zoom-controls" role="group" aria-label="Map zoom controls">
+                <button id="explore-map-zoom-out" type="button" aria-label="Zoom map out">−</button>
+                <output class="map-zoom-level" id="explore-map-zoom-level" aria-live="polite">1×</output>
+                <button id="explore-map-zoom-in" type="button" aria-label="Zoom map in">+</button>
+                <button id="explore-map-zoom-reset" type="button" aria-label="Reset map zoom">Reset</button>
+              </div>
+            </div>
             <div class="explore-map" id="explore-map" role="group" aria-label="Interactive map of city locations. Select a point to filter Explore by city."></div>
+            <div id="explore-city-buttons" class="map-city-buttons" role="group" aria-label="Select a city"></div>
+            <p class="panel-note map-source-note">State boundaries: U.S. Census cartographic boundaries via us-atlas. City points use median source-data coordinates.</p>
           </div>
         </div>
         <h3>Monthly sales under selected filters</h3>
@@ -1683,73 +1721,114 @@
       }
 
       const svg = svgElement('svg', { viewBox: '0 0 1020 560', role: 'group', 'aria-labelledby': 'explore-map-title explore-map-desc' });
-      svg.append(svgElement('title', { id: 'explore-map-title' }, 'College-town cities on a map of the contiguous United States'));
-      svg.append(svgElement('desc', { id: 'explore-map-desc' }, 'Clickable city markers use each city’s median latitude and longitude from all source sales. Select a marker to filter the summary and monthly chart by that city.'));
-      const project = (lon, lat) => ({ x: 44 + (lon + 125) / 59 * 870, y: 22 + (50 - lat) / 26 * 465 });
-      for (let lon = -120; lon <= -70; lon += 10) {
-        const a = project(lon, 24), b = project(lon, 50);
-        svg.append(svgElement('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#dce9f1', 'stroke-width': 1 }));
-        svg.append(svgElement('text', { x: a.x, y: 508, 'text-anchor': 'middle', class: 'map-grid-label' }, `${Math.abs(lon)}°W`));
-      }
-      for (let lat = 25; lat <= 50; lat += 5) {
-        const a = project(-125, lat), b = project(-66, lat);
-        svg.append(svgElement('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#dce9f1', 'stroke-width': 1 }));
-        svg.append(svgElement('text', { x: 4, y: a.y + 4, class: 'map-grid-label' }, `${lat}°N`));
-      }
-      const outline = [[-124.7,48.5],[-123,46],[-124,42],[-120,39],[-119,36],[-117,34],[-116,32.5],[-114.7,32.7],[-111,31.3],[-109,31.3],[-106.5,31.8],[-103,29.8],[-100,29],[-97.2,25.8],[-96,28.5],[-93.7,29.5],[-90,29],[-88,30.3],[-86,30.3],[-85,30.1],[-82.5,27],[-80.6,25],[-80.2,28],[-81,30.5],[-80,32],[-78.5,34.5],[-76,35],[-75,37],[-74,40],[-72,41.5],[-70,43],[-69,45],[-71.5,45],[-73,45],[-74.5,44.8],[-75.5,43],[-77,43],[-79,43],[-80.5,42],[-82.5,41.7],[-84.7,46],[-89,47],[-90,46],[-92,46.5],[-95,49],[-100,49],[-106,49],[-111,49],[-117,49],[-120,49],[-124.7,48.5]];
-      const outlinePath = outline.map(([lon, lat], index) => { const point = project(lon, lat); return `${index ? 'L' : 'M'}${point.x},${point.y}`; }).join(' ') + ' Z';
-      svg.append(svgElement('path', { d: outlinePath, fill: '#f2eaf7', 'fill-opacity': 0.74, stroke: '#b8a8c4', 'stroke-width': 1.5 }));
-      svg.append(svgElement('text', { x: 510, y: 540, 'text-anchor': 'middle', class: 'map-axis-title' }, 'LONGITUDE'));
-      svg.append(svgElement('text', { x: 16, y: 270, transform: 'rotate(-90 16 270)', 'text-anchor': 'middle', class: 'map-axis-title' }, 'LATITUDE'));
-      const markers = new Map();
-      const leaderLines = svgElement('g', { 'aria-hidden': 'true', 'pointer-events': 'none' });
-      const pointsLayer = svgElement('g');
-      const displayPoints = [];
-      const mapLabels = [];
-      const labelCandidates = [[12,-10,'start'],[12,23,'start'],[-12,-10,'end'],[-12,23,'end'],[0,-32,'middle'],[0,42,'middle'],[48,-22,'start'],[48,30,'start'],[-48,-22,'end'],[-48,30,'end'],[92,-8,'start'],[-92,-8,'end'],[0,-62,'middle'],[0,72,'middle'],[145,-28,'start'],[-145,-28,'end'],[145,34,'start'],[-145,34,'end']];
-      for (const dy of [-100,-80,-60,-40,40,60,80,100,120,150,-120,-150]) for (const dx of [0,35,-35,75,-75,115,-115,165,-165]) labelCandidates.push([dx,dy,dx < 0 ? 'end' : dx > 0 ? 'start' : 'middle']);
-      const candidateOffsets = [[0,0],[0,-16],[16,0],[-16,0],[0,16],[16,-16],[-16,-16],[16,16],[-16,16],[32,0],[-32,0],[0,-32],[0,32],[32,-16],[-32,-16],[32,16],[-32,16],[16,-32],[-16,-32],[16,32],[-16,32]];
+      svg.append(svgElement('title', { id: 'explore-map-title' }, 'College-town cities on a map of the United States with state boundaries'));
+      svg.append(svgElement('desc', { id: 'explore-map-desc' }, 'Map with geographic state outlines. Click any city marker to filter the Explore summary. Markers use each city’s median latitude and longitude from the source sales.'));
+      const statesLayer = svgElement('g', { class: 'map-states', 'aria-hidden': 'true' });
+      window.collegeTownMap.states.forEach(path => statesLayer.append(document.importNode(path, true)));
+      svg.append(statesLayer, document.importNode(window.collegeTownMap.boundaries, true));
+      const projection = window.CollegeTownGeo.geoAlbersUsa().scale(window.collegeTownMap.scale).translate(window.collegeTownMap.translate);
+      const project = (lon, lat) => { const point = projection([lon, lat]); return point ? { x: point[0], y: point[1] } : null; };
+      const markers = new Map(), cityButtonMap = new Map(), markerByCity = new Map();
+      const leaderLines = svgElement('g', { class: 'map-label-leaders', 'aria-hidden': 'true', 'pointer-events': 'none' });
+      const pointsLayer = svgElement('g', { class: 'map-points' });
+      const labelsLayer = svgElement('g', { class: 'map-labels' });
+      const placedLabels = [], mapLabelData = [];
+      const showCity = name => {
+        const marker=markers.get(name), count=Number(marker?.dataset.matchingSales || 0);
+        document.querySelector('#explore-map-city-status').textContent = `${name} · ${count.toLocaleString('en-US')} matching sales`;
+      };
+      const labelCandidates = [[10,-8,'start'],[10,18,'start'],[-10,-8,'end'],[-10,18,'end'],[0,-20,'middle'],[0,30,'middle'],[35,-3,'start'],[-35,-3,'end'],[0,-42,'middle'],[0,50,'middle'],[65,-5,'start'],[-65,-5,'end'],[0,68,'middle'],[90,18,'start'],[-90,18,'end'],[130,-12,'start'],[-130,-12,'end'],[0,-92,'middle'],[0,100,'middle'],[165,26,'start'],[-165,26,'end']];
+      for (let dy of [-120,-100,-80,-60,60,80,100,120,145,-145]) for (let dx of [0,45,-45,85,-85,130,-130,180,-180]) labelCandidates.push([dx,dy,dx < 0 ? 'end' : dx > 0 ? 'start' : 'middle']);
+      const chooseCity = location => {
+        areaSelect.value = `city:${location.label}`;
+        update();
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          const resultsHeading = document.querySelector('#explore-results-heading');
+          resultsHeading.focus({ preventScroll:true });
+          resultsHeading.scrollIntoView({ behavior:'smooth', block:'start' });
+        }));
+      };
+      const cityButtons = document.querySelector('#explore-city-buttons'); cityButtons.replaceChildren();
       for (const location of cityLocations) {
         const point = project(location.lon, location.lat);
-        const [offsetX, offsetY] = candidateOffsets.find(([dx, dy]) => displayPoints.every(other => Math.hypot(point.x + dx - other.x, point.y + dy - other.y) >= 15)) || [0, 0];
-        const displayPoint = { x: point.x + offsetX, y: point.y + offsetY }, group = svgElement('g', { class: 'map-city-group' });
-        displayPoints.push(displayPoint);
-        if (offsetX || offsetY) leaderLines.append(svgElement('line', { x1: point.x, y1: point.y, x2: displayPoint.x, y2: displayPoint.y, stroke: '#a99ab4', 'stroke-width': 1 }));
-        const marker = svgElement('circle', { cx: displayPoint.x, cy: displayPoint.y, r: 6, class: 'map-city', fill: 'var(--map-point)', stroke: '#fffaf5', 'stroke-width': 2, tabindex: 0, role: 'button', 'aria-label': `Filter by ${location.label}`, 'aria-pressed': 'false', 'data-city': location.label, 'data-tooltip': `${location.label} · median coordinates ${location.lat.toFixed(4)}° N, ${Math.abs(location.lon).toFixed(4)}° W · select to filter` });
-        marker.append(svgElement('title', {}, `${location.label} · median coordinates ${location.lat.toFixed(4)}° N, ${Math.abs(location.lon).toFixed(4)}° W · select to filter`));
-        const label = svgElement('text', { x:displayPoint.x + 12, y:displayPoint.y - 10, 'text-anchor':'start', 'data-point-x':displayPoint.x, 'data-point-y':displayPoint.y, class:'map-label' }, location.label);
-        mapLabels.push(label);
-        group.append(marker, label); pointsLayer.append(group); markers.set(location.label, marker);
-        const selectCity = () => {
-          areaSelect.value = `city:${location.label}`;
-          update();
-          requestAnimationFrame(() => requestAnimationFrame(() => {
-            const resultsHeading = document.querySelector('#explore-results-heading');
-            resultsHeading.focus({ preventScroll:true });
-            resultsHeading.scrollIntoView({ behavior:'smooth', block:'start' });
-          }));
-        };
-        marker.addEventListener('click', selectCity);
-        marker.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectCity(); } });
+        if (!point) continue;
+        const group = svgElement('g', { class: 'map-city-marker', 'data-city': location.label });
+        // Geographic marker coordinates remain unmodified. The invisible hit area gives touch users a larger target.
+        const hitArea = svgElement('circle', { cx:point.x, cy:point.y, r:12, class:'map-marker-hit', 'aria-hidden':'true' });
+        const marker = svgElement('circle', { cx:point.x, cy:point.y, r:4.6, 'data-base-radius':4.6, class:'map-city', fill:'var(--map-point)', stroke:'#fffaf5', 'stroke-width':2, tabindex:0, role:'button', 'aria-label':`Filter by ${location.label}`, 'aria-pressed':'false', 'data-city':location.label });
+        marker.append(svgElement('title', {}, `${location.label} · select to filter`));
+        const label = svgElement('text', { x:point.x+10, y:point.y-8, 'text-anchor':'start', class:'map-label', 'data-city':location.label, role:'button', tabindex:0, 'aria-label':`Select ${location.label}`,'aria-pressed':'false' }, location.label);
+        group.append(hitArea, marker);
+        pointsLayer.append(group); markers.set(location.label, marker); markerByCity.set(location.label, { point, group, marker, location });
+        labelsLayer.append(label); mapLabelData.push({ label, point, location });
+        const select = () => { chooseCity(location); showCity(location.label); };
+        marker.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(); } });
+        label.addEventListener('click', select);
+        label.addEventListener('keydown', event => { if(event.key==='Enter'||event.key===' '){event.preventDefault();select();} });
+        label.addEventListener('pointerenter', () => showCity(location.label));
+        label.addEventListener('focus', () => showCity(location.label));
+        marker.addEventListener('pointerenter', () => showCity(location.label));
+        marker.addEventListener('focus', () => showCity(location.label));
+        marker.addEventListener('click', () => showCity(location.label));
+        const cityButton = document.createElement('button'); cityButton.className='map-city-button'; cityButton.type='button'; cityButton.dataset.city=location.label; cityButton.setAttribute('aria-pressed','false');
+        const name = document.createElement('span'); name.textContent=location.label;
+        const count = document.createElement('span'); count.className='city-sales-count'; count.textContent='0'; count.setAttribute('aria-label','matching sales');
+        cityButton.append(name,count); cityButton.addEventListener('click', select); cityButtonMap.set(location.label, cityButton); cityButtons.append(cityButton);
       }
-      svg.append(leaderLines, pointsLayer);
-      document.querySelector('#explore-map').replaceChildren(svg);
-      const placedLabels = [];
-      mapLabels.forEach(label => {
-        const pointX = Number(label.dataset.pointX), pointY = Number(label.dataset.pointY);
-        let chosenBox = null;
-        for (const [dx,dy,anchor] of labelCandidates) {
-          label.setAttribute('x', String(pointX + dx)); label.setAttribute('y', String(pointY + dy)); label.setAttribute('text-anchor', anchor);
-          const box = label.getBBox();
-          const inside = box.x >= 8 && box.x + box.width <= 1012 && box.y >= 8 && box.y + box.height <= 520;
-          const clearLabels = placedLabels.every(other => box.x >= other.x + other.width + 5 || box.x + box.width + 5 <= other.x || box.y >= other.y + other.height + 4 || box.y + box.height + 4 <= other.y);
-          const clearMarkers = displayPoints.every(point => point.x < box.x - 7 || point.x > box.x + box.width + 7 || point.y < box.y - 7 || point.y > box.y + box.height + 7);
-          if (inside && clearLabels && clearMarkers) { chosenBox = box; break; }
+      svg.append(leaderLines, pointsLayer, labelsLayer);
+      // For close town clusters, resolve a pointer to the geographically nearest point,
+      // even if the browser hit-tests another marker's enlarged touch target.
+      svg.addEventListener('click', event => {
+        const group=event.target.closest?.('.map-city-marker'); if(!group) return;
+        let target=markerByCity.get(group.dataset.city)?.location;
+        if(event.clientX || event.clientY){
+          const cursor=svg.createSVGPoint(); cursor.x=event.clientX; cursor.y=event.clientY;
+          const point=cursor.matrixTransform(svg.getScreenCTM().inverse());
+          let nearest=Infinity;
+          for(const item of markerByCity.values()){const distance=Math.hypot(item.point.x-point.x,item.point.y-point.y);if(distance<nearest){nearest=distance;target=item.location;}}
         }
-        if (!chosenBox) chosenBox = label.getBBox();
-        placedLabels.push(chosenBox);
+        if(target){chooseCity(target);showCity(target.label);}
       });
+      document.querySelector('#explore-map').replaceChildren(svg);
+      // Place text labels without collisions; use leader lines whenever a label moves away from its city marker.
+      for (const item of mapLabelData) {
+        const { label, point } = item; let chosenBox=null, chosenOffset=[10,-8,'start'];
+        for (const [dx,dy,anchor] of labelCandidates) {
+          label.setAttribute('x', String(point.x+dx)); label.setAttribute('y', String(point.y+dy)); label.setAttribute('text-anchor', anchor);
+          const box=label.getBBox();
+          const inside=box.x>=5 && box.x+box.width<=1015 && box.y>=5 && box.y+box.height<=555;
+          const clearLabels=placedLabels.every(other=>box.x>=other.x+other.width+3 || box.x+box.width+3<=other.x || box.y>=other.y+other.height+3 || box.y+box.height+3<=other.y);
+          const clearMarkers=[...markerByCity.values()].every(other=>other.point.x<box.x-7 || other.point.x>box.x+box.width+7 || other.point.y<box.y-7 || other.point.y>box.y+box.height+7);
+          if(inside && clearLabels && clearMarkers){chosenBox=box;chosenOffset=[dx,dy,anchor];break;}
+        }
+        if(!chosenBox){chosenBox=label.getBBox();}
+        placedLabels.push(chosenBox);
+        const [dx,dy]=chosenOffset;
+        if(Math.hypot(dx,dy)>4){
+          const x2=Math.max(chosenBox.x,Math.min(point.x,chosenBox.x+chosenBox.width));
+          const y2=Math.max(chosenBox.y,Math.min(point.y,chosenBox.y+chosenBox.height));
+          leaderLines.append(svgElement('line',{x1:point.x,y1:point.y,x2,y2,class:'map-city-label-link'}));
+        }
+      }
       attachStyledSvgTooltips(document.querySelector('#explore-map'));
+      let currentZoom=1;
+      function setMapZoom(nextZoom, centerPoint=null){
+        currentZoom=Math.max(1,Math.min(8,nextZoom));
+        const width=1020/currentZoom,height=560/currentZoom;
+        let cx=centerPoint?.x ?? 510, cy=centerPoint?.y ?? 280;
+        if(!centerPoint){
+          const selected=areaSelect.value.startsWith('city:') ? markerByCity.get(areaSelect.value.slice(5)) : null;
+          if(selected) {cx=selected.point.x;cy=selected.point.y;}
+        }
+        const x=Math.max(0,Math.min(1020-width,cx-width/2)),y=Math.max(0,Math.min(560-height,cy-height/2));
+        svg.setAttribute('viewBox',`${x} ${y} ${width} ${height}`);
+        for(const marker of markers.values()) marker.setAttribute('r',String(Number(marker.dataset.baseRadius)/Math.pow(currentZoom,1.5)));
+        document.querySelector('#explore-map-zoom-level').textContent=`${Number(currentZoom.toFixed(1))}×`;
+      }
+      document.querySelector('#explore-map-zoom-in').addEventListener('click',()=>setMapZoom(currentZoom*1.5));
+      document.querySelector('#explore-map-zoom-out').addEventListener('click',()=>setMapZoom(currentZoom/1.5));
+      document.querySelector('#explore-map-zoom-reset').addEventListener('click',()=>setMapZoom(1,{x:510,y:280}));
+      setMapZoom(1,{x:510,y:280});
 
       const resultsBody = document.querySelector('#explore-results-body'), pageSize = 50;
       const textCollator = new Intl.Collator('en', { numeric: true });
@@ -1894,10 +1973,18 @@
           const selected = selectedArea === `city:${label}` || (selectedArea.startsWith('campus:') && cityData.get(label).universities.has(selectedArea.slice(7)));
           const count = cityCounts.get(label) || 0;
           marker.setAttribute('aria-pressed', String(selected));
-          marker.setAttribute('r', count ? String(4 + 7 * Math.sqrt(count / maxCount)) : '4');
+          const baseRadius=count ? 4.5 + 4.5 * Math.sqrt(count / maxCount) : 4.5;
+          marker.dataset.baseRadius=String(baseRadius);
+          marker.setAttribute('r',String(baseRadius/Math.pow(currentZoom,1.5)));
+          marker.dataset.matchingSales = String(count);
           const tooltip = `${label} · ${count.toLocaleString('en-US')} matching sales${selected ? ' · selected location' : ''}`;
+          marker.setAttribute('aria-label', `Filter by ${label}; ${count.toLocaleString('en-US')} matching sales${selected ? '; selected' : ''}`);
           marker.setAttribute('data-tooltip', tooltip);
           const title = marker.querySelector('title'); if (title) title.textContent = tooltip;
+          const labelNode = mapLabelData.find(item=>item.location.label===label)?.label;
+          if(labelNode){labelNode.setAttribute('aria-pressed',String(selected));labelNode.setAttribute('aria-label',`${label} · ${count.toLocaleString('en-US')} matching sales${selected?'; selected':''}`);labelNode.dataset.tooltip=tooltip;}
+          const button=cityButtonMap.get(label);
+          if(button){button.setAttribute('aria-pressed',String(selected));button.querySelector('.city-sales-count').textContent=count.toLocaleString('en-US');button.setAttribute('aria-label',`${label} · ${count.toLocaleString('en-US')} matching sales`);}
         }
         const selection = document.querySelector('#explore-map-selection');
         if (!filtersValid) selection.textContent = 'Select filters with valid numeric ranges to show map counts.';
@@ -2005,9 +2092,19 @@
       updateThemeToggle();
     });
     async function render() {
-      const response = await fetch('data/college_town_home_sales.csv');
+      const [response, mapResponse] = await Promise.all([fetch('data/college_town_home_sales.csv'), fetch('assets/maps/us-states.svg')]);
       if (!response.ok) throw new Error(`Could not load the CSV (${response.status}).`);
-      const records = parseCSV(await response.text());
+      if (!mapResponse.ok) throw new Error(`Could not load the state map (${mapResponse.status}).`);
+      const [csvText, mapText] = await Promise.all([response.text(), mapResponse.text()]);
+      const records = parseCSV(csvText);
+      const mapDoc = new DOMParser().parseFromString(mapText, 'image/svg+xml'), staticMap = mapDoc.documentElement;
+      if (mapDoc.querySelector('parsererror') || !window.CollegeTownGeo?.geoAlbersUsa) throw new Error('The geographic map could not be prepared.');
+      window.collegeTownMap = {
+        scale: Number(staticMap.getAttribute('data-projection-scale')),
+        translate: [Number(staticMap.getAttribute('data-projection-x')), Number(staticMap.getAttribute('data-projection-y'))],
+        states: [...staticMap.querySelector('.map-states').children].map(path => path.cloneNode(true)),
+        boundaries: staticMap.querySelector('.map-state-boundaries').cloneNode(true)
+      };
       const cities = groupCities(records);
       const renderers = {
         'q1-tab': () => renderQuestion1(cities),
@@ -2072,7 +2169,7 @@
       document.querySelectorAll('.report-panel').forEach(section => sectionObserver.observe(section));
       prepareQuestionLayouts();
       document.querySelector('#report').hidden = false;
-      Object.entries(renderers).forEach(([id, renderQuestion]) => { if (id !== 'methods-tab') renderQuestion(); });
+      for (const [id, renderQuestion] of Object.entries(renderers)) if (id !== 'methods-tab') await renderQuestion();
       document.querySelector('#status').remove();
       const pageParams = new URLSearchParams(window.location.search);
       const requestedTab = pageParams.get('view') || (pageParams.get('explore') === '1' ? 'explore-tab' : null);
